@@ -8,6 +8,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from batch_scan import scan_configurations
+from kite_history import TokenRejected
 from scan_fresh_zones import ScanConfiguration, SymbolScanResult
 
 
@@ -57,6 +58,24 @@ class BatchScanTests(unittest.TestCase):
         self.assertEqual(batch.successful_scans, ())
         self.assertEqual(batch.failures[0].error_type, "SymbolMismatchError")
         self.assertIn("NSE:WRONG", batch.failures[0].message)
+
+    def test_a_rejected_session_stops_the_remaining_symbols(self):
+        calls: list[str] = []
+
+        async def scanner(item: ScanConfiguration) -> SymbolScanResult:
+            calls.append(item.symbol)
+            if item.symbol == "NSE:BBB":
+                raise TokenRejected("Zerodha rejected the session.")
+            return result_for(item.symbol)
+
+        batch = asyncio.run(scan_configurations(
+            [configuration("NSE:AAA"), configuration("NSE:BBB"), configuration("NSE:CCC")],
+            scanner=scanner,
+        ))
+
+        self.assertEqual(calls, ["NSE:AAA", "NSE:BBB"])
+        self.assertEqual([item.symbol for item in batch.successful_scans], ["NSE:AAA"])
+        self.assertEqual(batch.failures[0].error_type, "TokenRejected")
 
 
 if __name__ == "__main__":

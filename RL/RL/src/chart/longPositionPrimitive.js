@@ -5,10 +5,9 @@
  *   - green profit zone (entry → target)
  *   - red risk zone (entry → stop)
  *   - horizontal Entry / Stop / Target lines
- *   - square drag handles on the right edge
  *
- * Dragging itself is handled by ChartStage (pointer events → price).
- * This primitive only paints and exposes hit-testing helpers.
+ * Drag any level by grabbing its line anywhere along the box width.
+ * ChartStage owns pointer events → price updates.
  */
 
 import { formatPrice } from '../data/format'
@@ -21,19 +20,13 @@ const PROFIT_EDGE = 'rgba(8, 153, 129, 0.55)'
 const RISK_FILL = 'rgba(242, 54, 69, 0.09)'
 const RISK_EDGE = 'rgba(242, 54, 69, 0.55)'
 const ENTRY_EDGE = 'rgba(41, 98, 255, 0.65)'
-const HANDLE_FILL = '#2962ff'
-const HANDLE_STROKE = '#ffffff'
 const TEXT = '#131722'
 
-/** How close (CSS pixels) the cursor must be to a level line (near the handle). */
+/** How close (CSS pixels) the cursor must be to a level line vertically. */
 export const HIT_DISTANCE_PX = 12
 
-/** Visual size of each drag handle (CSS pixels). */
-const HANDLE_SIZE_CSS = 8
-
-/** Only the right-hand strip is draggable, so chart pans stay free. */
-const HANDLE_HIT_LEFT_PAD_CSS = 28
-const HANDLE_HIT_RIGHT_PAD_CSS = 18
+/** Small horizontal pad past the box edges for easier grabs. */
+const HIT_X_PAD_CSS = 6
 
 function round(value) {
   return Math.round(value)
@@ -42,17 +35,6 @@ function round(value) {
 /** 1 device-pixel hairline (stays thin on retina). */
 function hairline(pixelRatio) {
   return Math.max(1, Math.round(pixelRatio * 0.5) || 1)
-}
-
-function drawHandle(context, x, y, size, horizontal, vertical) {
-  const half = (size * Math.min(horizontal, vertical)) / 2
-  context.fillStyle = HANDLE_FILL
-  context.strokeStyle = HANDLE_STROKE
-  context.lineWidth = hairline(horizontal)
-  context.beginPath()
-  context.rect(x - half, y - half, half * 2, half * 2)
-  context.fill()
-  context.stroke()
 }
 
 function drawBand(context, left, right, yTop, yBottom, fill) {
@@ -120,16 +102,10 @@ class LongPositionRenderer {
       drawBand(context, left, right, entryY, targetY, PROFIT_FILL)
       drawBand(context, left, right, entryY, stopY, RISK_FILL)
 
-      // Thin horizontal Entry / Stop / Target lines only (no heavy vertical edge).
+      // Thin horizontal Entry / Stop / Target lines (drag anywhere on the line).
       drawLevelLine(context, left, right, targetY, PROFIT_EDGE, horizontal)
       drawLevelLine(context, left, right, entryY, ENTRY_EDGE, horizontal)
       drawLevelLine(context, left, right, stopY, RISK_EDGE, horizontal)
-
-      // Drag handles on the right edge.
-      const handle = HANDLE_SIZE_CSS
-      drawHandle(context, right, targetY, handle, horizontal, vertical)
-      drawHandle(context, right, entryY, handle, horizontal, vertical)
-      drawHandle(context, right, stopY, handle, horizontal, vertical)
 
       // Labels.
       const rr = rewardRisk(entry, stop, targetPrice)
@@ -216,8 +192,9 @@ export class LongPositionPrimitive {
    * Which level is under the cursor (CSS coordinates relative to the pane).
    * Returns 'entry' | 'stop' | 'target' | null.
    *
-   * Hits are limited to the right-edge handle strip so dragging the rest of
-   * the chart still pans/zooms normally.
+   * Hits anywhere along the level lines within the position box width so
+   * you can drag Entry / Stop / Target without corner handles. Chart pan
+   * still works off the lines.
    */
   hitTest(cssX, cssY) {
     const { chart, series, position } = this
@@ -228,10 +205,9 @@ export class LongPositionPrimitive {
     const x2 = chart.timeScale().logicalToCoordinate(LEFT_PAD + position.to)
     if (x1 == null || x2 == null) return null
 
-    const boxRight = Math.max(x1, x2)
-    const handleLeft = boxRight - HANDLE_HIT_LEFT_PAD_CSS
-    const handleRight = boxRight + HANDLE_HIT_RIGHT_PAD_CSS
-    if (cssX < handleLeft || cssX > handleRight) return null
+    const boxLeft = Math.min(x1, x2) - HIT_X_PAD_CSS
+    const boxRight = Math.max(x1, x2) + HIT_X_PAD_CSS
+    if (cssX < boxLeft || cssX > boxRight) return null
 
     const candidates = [
       { key: 'target', y: series.priceToCoordinate(position.target) },

@@ -208,10 +208,10 @@ def find_zones(bars: Sequence[Bar]) -> list[Zone]:
 
 
 def keep_one(zones: Sequence[Zone], probabilities: Sequence[float]) -> list[Zone]:
-    """One zone per pattern and start. Higher probability wins. SUPER wins a tie.
+    """One zone per pattern and start.
 
-    This is `markersFrom` in `zonePrimitive.js`. Step 3 does not call it on
-    Reliance, because the probability is not available yet.
+    If SUPER is scored for that start, keep SUPER. Else higher probability wins.
+    Same rule as `preferZone` in the chart label / marker code.
     """
     if len(zones) != len(probabilities):
         raise ValueError("each zone needs one probability")
@@ -224,8 +224,13 @@ def keep_one(zones: Sequence[Zone], probabilities: Sequence[float]) -> list[Zone
             chosen[key] = index
             order.append(key)
             continue
-        if probabilities[index] > probabilities[current] or (
-            probabilities[index] == probabilities[current] and zone.leg_out_mode == "SUPER"
-        ):
+        current_zone = zones[current]
+        zone_super = zone.leg_out_mode == "SUPER"
+        current_super = current_zone.leg_out_mode == "SUPER"
+        if zone_super != current_super:
+            if zone_super:
+                chosen[key] = index
+            continue
+        if probabilities[index] > probabilities[current]:
             chosen[key] = index
     return [zones[chosen[key]] for key in order]

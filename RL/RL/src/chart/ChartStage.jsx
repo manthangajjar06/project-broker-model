@@ -54,9 +54,27 @@ function focusBarIndex(labelLevel) {
   return null
 }
 
+/** Identity for candle/EMA setData — length+first/last time collide across many NSE 2h CSVs. */
+function seriesDataKey(bars, seriesKey) {
+  if (seriesKey) return String(seriesKey)
+  if (!bars.length) return ''
+  const first = bars[0]
+  const last = bars[bars.length - 1]
+  const mid = bars[Math.floor(bars.length / 2)]
+  return [
+    bars.length,
+    first?.time,
+    last?.time,
+    first?.close,
+    mid?.close,
+    last?.close,
+  ].join('|')
+}
+
 export default function ChartStage({
   bars,
   symbol,
+  seriesKey,
   reviewRow,
   labelLevel,
   onIndexChange,
@@ -71,7 +89,7 @@ export default function ChartStage({
   const indexByTimeRef = useRef(new Map())
   const lastFocusKeyRef = useRef(null)
   const lastUocKeyRef = useRef(null)
-  const lastBarsSymbolRef = useRef('')
+  const lastSeriesKeyRef = useRef('')
   const dragRef = useRef(null)
   const [showJump, setShowJump] = useState(false)
   const [dragCursor, setDragCursor] = useState('')
@@ -249,32 +267,34 @@ export default function ChartStage({
     }
   }, [])
 
-  // Load candle / EMA data only when the symbol or bar array changes.
+  // Load candle / EMA data only when the loaded CSV (or bar contents) change.
+  // Keying on length + first/last time alone is unsafe: many NSE 2h files share
+  // the same session calendar, so a symbol switch could skip setData and leave
+  // the previous stock's candles on screen while OHLC/labels use the new bars.
   useLayoutEffect(() => {
     const api = apiRef.current
     if (!api || !bars.length) return
 
-    const key = `${symbol}|${bars.length}|${bars[0]?.time}|${bars[bars.length - 1]?.time}`
-    const dataChanged = lastBarsSymbolRef.current !== key
-    lastBarsSymbolRef.current = key
+    const key = seriesDataKey(bars, seriesKey)
+    const dataChanged = lastSeriesKeyRef.current !== key
+    if (!dataChanged) return
 
-    if (dataChanged) {
-      api.candles.setData(candleData(bars))
-      api.ema20.setData(linePoints(bars, 'ema20'))
-      api.ema50.setData(linePoints(bars, 'ema50'))
-      api.watermark.applyOptions({
-        lines: [{
-          text: symbol || '',
-          color: 'rgba(19, 23, 34, 0.028)',
-          fontSize: 36,
-          fontStyle: 'bold',
-          fontFamily: theme.font,
-        }],
-      })
-      api.footprint.setBars([])
-      lastFocusKeyRef.current = null
-    }
-  }, [bars, symbol])
+    lastSeriesKeyRef.current = key
+    api.candles.setData(candleData(bars))
+    api.ema20.setData(linePoints(bars, 'ema20'))
+    api.ema50.setData(linePoints(bars, 'ema50'))
+    api.watermark.applyOptions({
+      lines: [{
+        text: symbol || '',
+        color: 'rgba(19, 23, 34, 0.028)',
+        fontSize: 36,
+        fontStyle: 'bold',
+        fontFamily: theme.font,
+      }],
+    })
+    api.footprint.setBars([])
+    lastFocusKeyRef.current = null
+  }, [bars, symbol, seriesKey])
 
   // Zone camera / UOC / long-position sync.
   // While dragging, the pointer handler owns the box — never clear it here.

@@ -266,6 +266,13 @@
   font-weight: 600;
 }
 
+.outcome-tag.model {
+  color: #1d4e89;
+  border-color: #c5d8f0;
+  background: #eef4fc;
+  font-weight: 600;
+}
+
 .outcome-tag.skipped {
   color: #b71c1c;
   border-color: #ef9a9a;
@@ -422,7 +429,7 @@
 
 .chart.chart-dragging {
   cursor: ns-resize;
-  /* Only lock touch gestures while a handle is actually being dragged. */
+  /* Only lock touch gestures while a level line is actually being dragged. */
   touch-action: none;
 }
 

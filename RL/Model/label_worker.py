@@ -30,6 +30,8 @@ def _reload_label_modules():
     import Model.manual_label as manual_label
     import Model.run_manual_label  # noqa: F401 — keep package warm
 
+    # Reload label rules only. Reloading load/dataset_io would drop the
+    # in-memory bar and row caches and make every Save parse the CSVs again.
     importlib.reload(manual_label)
     return manual_label
 
@@ -54,6 +56,20 @@ def _handle(message: dict) -> dict:
             "symbol": symbol.upper(),
             "count": len(zones),
             "zones": [manual_label.labelable_zone_to_dict(zone) for zone in zones],
+        }
+
+    if cmd == "bounce":
+        symbol = str(message.get("symbol") or "").strip()
+        if not symbol:
+            return {"ok": False, "error": "symbol is required"}
+        from Model.bounce_score import scores_for_symbol
+
+        rows = scores_for_symbol(symbol)
+        return {
+            "ok": True,
+            "symbol": symbol.upper(),
+            "count": len(rows),
+            "rows": rows,
         }
 
     if cmd == "save":

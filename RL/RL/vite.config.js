@@ -21,7 +21,9 @@ const labelWorkerWaiters = []
 function labelWorkerCodeStamp() {
   const files = [
     'Model/label_worker.py',
+    'Model/bounce_score.py',
     'Model/manual_label.py',
+    'Model/dataset_io.py',
     'Model/fill.py',
     'Model/load.py',
     'Model/score.py',
@@ -74,7 +76,8 @@ function parseCsvLine(line) {
 /** Slim rows already saved in Model/dataset.csv for one symbol. */
 function listReviewedRows(symbol) {
   if (!fs.existsSync(datasetPath)) return []
-  const text = fs.readFileSync(datasetPath, 'utf8')
+  // Strip crash NULs so a truncated rewrite cannot break the reviewed API.
+  const text = fs.readFileSync(datasetPath, 'utf8').replace(/\u0000/g, '')
   const lines = text.split(/\r?\n/).filter((line) => line.trim())
   if (lines.length < 2) return []
 
@@ -373,6 +376,20 @@ function attachDataApi(middlewares) {
           return
         }
         const rows = listReviewedRows(symbol)
+        try {
+          const scored = await callLabelWorker({ cmd: 'bounce', symbol })
+          if (scored?.ok && Array.isArray(scored.rows)) {
+            const byZone = new Map(
+              scored.rows.map((row) => [`${row.zone_start}|${row.zone_end}`, row.p_bounce]),
+            )
+            for (const row of rows) {
+              const chance = byZone.get(`${row.zone_start}|${row.zone_end}`)
+              if (Number.isFinite(chance)) row.p_bounce = chance
+            }
+          }
+        } catch {
+          // The saved label still loads if the bounce model cannot be scored.
+        }
         sendJson(res, 200, { ok: true, symbol: symbol.toUpperCase(), count: rows.length, rows })
       } catch (error) {
         sendJson(res, 500, {

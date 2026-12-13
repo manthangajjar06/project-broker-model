@@ -31,8 +31,8 @@ def notify_scan_started(*, limit: int | None = None, settings: TelegramSettings 
         "NIFTY 100 fresh-zone scan started.\n"
         f"Scope: {scope}.\n"
         "\n"
-        "I will ask here for the Zerodha 6-digit app code if Kite needs it "
-        "before the charts can be scanned."
+        "Brave opens for Kite login. I will ask here for the 6-digit app code "
+        "if Kite needs it. Candles then come directly from Kite."
     )
     _send(text, settings=settings)
 

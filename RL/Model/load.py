@@ -108,6 +108,44 @@ def csv_path(symbol: str, data_dir: Path | None = None) -> Path:
     return (data_dir or DATA_DIR) / f"NSE_{symbol}_2hour.csv"
 
 
+class LazyFootprint:
+    """Parse the footprint cell the first time a level is read.
+
+    Save only needs the zone bars, so the other thousands of cells stay text.
+    """
+
+    __slots__ = ("_text", "_levels")
+
+    def __init__(self, text: str):
+        self._text = text
+        self._levels: tuple[FootprintLevel, ...] | None = None
+
+    def _parsed(self) -> tuple[FootprintLevel, ...]:
+        if self._levels is None:
+            self._levels = parse_footprint(self._text)
+        return self._levels
+
+    def __iter__(self):
+        return iter(self._parsed())
+
+    def __len__(self) -> int:
+        return len(self._parsed())
+
+    def __getitem__(self, index):
+        return self._parsed()[index]
+
+    def __eq__(self, other) -> bool:
+        return self._parsed() == other
+
+    def __contains__(self, item) -> bool:
+        return item in self._parsed()
+
+    def __bool__(self) -> bool:
+        if self._levels is None:
+            return bool(self._text.strip())
+        return bool(self._levels)
+
+
 def parse_footprint(text: str) -> tuple[FootprintLevel, ...]:
     """Split `price=buy/sell` levels separated by `;`.
 
@@ -187,11 +225,8 @@ def _bar_from_row(raw: dict[str, str], where: str) -> Bar:
     interval = _text(raw["interval"], "interval", where)
     date = _text(raw["date"], "date", where)
     clock = _text(raw["time"], "time", where)
-    try:
-        datetime.strptime(date, "%Y-%m-%d")
-        datetime.strptime(clock, "%H:%M:%S")
-    except ValueError as error:
-        raise LoadError(f"{where} has a date or time that is not a candle open") from error
+    if not _valid_date(date) or not _valid_time(clock):
+        raise LoadError(f"{where} has a date or time that is not a candle open")
 
     numbers = {name: _required_number(raw[name], name, where) for name in REQUIRED_NUMBERS}
     blanks = {name: _blankable_number(raw[name], name, where) for name in BLANKABLE}
@@ -216,8 +251,26 @@ def _bar_from_row(raw: dict[str, str], where: str) -> Bar:
         buy_volume=numbers["buy_volume"],
         sell_volume=numbers["sell_volume"],
         delta=numbers["delta"],
-        footprint=parse_footprint(raw["footprint"]),
+        footprint=LazyFootprint(raw["footprint"]),
     )
+
+
+def _valid_date(value: str) -> bool:
+    if len(value) != 10 or value[4] != "-" or value[7] != "-":
+        return False
+    year, month, day = value[:4], value[5:7], value[8:]
+    if not (year.isdigit() and month.isdigit() and day.isdigit()):
+        return False
+    return 1 <= int(month) <= 12 and 1 <= int(day) <= 31
+
+
+def _valid_time(value: str) -> bool:
+    if len(value) != 8 or value[2] != ":" or value[5] != ":":
+        return False
+    hour, minute, second = value[:2], value[3:5], value[6:]
+    if not (hour.isdigit() and minute.isdigit() and second.isdigit()):
+        return False
+    return int(hour) <= 23 and int(minute) <= 59 and int(second) <= 59
 
 
 def _text(value: str, column: str, where: str) -> str:

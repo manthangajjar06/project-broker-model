@@ -59,7 +59,7 @@ def _metrics():
 
 
 class KeepOne(unittest.TestCase):
-    def test_higher_probability_wins_and_super_wins_a_tie(self):
+    def test_super_beats_single_even_when_probability_is_lower(self):
         zones = [
             _zone("DBR", "SINGLE", 0),
             _zone("DBR", "SUPER", 0),
@@ -68,11 +68,13 @@ class KeepOne(unittest.TestCase):
             _zone("DBR", "SUPER", 5),
             _zone("DBR", "SINGLE", 5),
         ]
+        # SUPER at start 0 ties on p; SUPER at start 5 loses on p (0.20 < 0.30)
+        # but SUPER is still kept whenever it was scored for that start.
         kept = keep_one(zones, [0.50, 0.50, 0.90, 0.20, 0.20, 0.30])
         self.assertEqual([(zone.pattern, zone.leg_out_mode, zone.start) for zone in kept], [
             ("DBR", "SUPER", 0),
             ("RBR", "SINGLE", 0),
-            ("DBR", "SINGLE", 5),
+            ("DBR", "SUPER", 5),
         ])
 
 

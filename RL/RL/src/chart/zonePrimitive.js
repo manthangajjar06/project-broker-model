@@ -26,12 +26,20 @@ function caption(zone) {
   return `${zone.patternType} ${word} ${percent}%`
 }
 
+/** If SUPER is scored for that start, keep SUPER. Else higher probability wins. */
+function preferZone(zone, current) {
+  const zoneSuper = zone.legOutMode === 'SUPER'
+  const currentSuper = current.legOutMode === 'SUPER'
+  if (zoneSuper !== currentSuper) return zoneSuper
+  return zone.probability > current.probability
+}
+
 function markersFrom(zones) {
   const byBase = new Map()
   for (const zone of zones) {
     const key = `${zone.patternType}:${zone.start}`
     const current = byBase.get(key)
-    if (!current || zone.probability > current.probability || (zone.probability === current.probability && zone.legOutMode === 'SUPER')) {
+    if (!current || preferZone(zone, current)) {
       byBase.set(key, zone)
     }
   }
@@ -53,7 +61,7 @@ function uocMarkersFrom(zones) {
   for (const zone of zones) {
     const key = `${zone.patternType}:${zone.start}`
     const current = byBase.get(key)
-    if (!current || zone.probability > current.probability || (zone.probability === current.probability && zone.legOutMode === 'SUPER')) {
+    if (!current || preferZone(zone, current)) {
       byBase.set(key, zone)
     }
   }
@@ -70,7 +78,7 @@ function levelsFrom(zones, bars) {
   for (const zone of zones) {
     const key = `${zone.patternType}:${zone.start}`
     const current = byBase.get(key)
-    if (!current || zone.probability > current.probability || (zone.probability === current.probability && zone.legOutMode === 'SUPER')) {
+    if (!current || preferZone(zone, current)) {
       byBase.set(key, zone)
     }
   }

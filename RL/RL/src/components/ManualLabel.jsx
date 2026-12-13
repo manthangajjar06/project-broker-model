@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { reviewKey, saveManualLabel } from '../data/labelZones'
 
 /**
  * Walk accepted zones (company age > 3 years).
- * Entry / SL / Target can be typed here or dragged on the chart handles.
+ * Entry / SL / Target can be typed here or dragged on the chart level lines.
  * Skip marks the zone as bad_entry without using the path as a bounce sample.
  */
 export default function ManualLabel({
@@ -18,6 +18,7 @@ export default function ManualLabel({
   symbol,
   reviewedMap,
   onSaved,
+  onAdvance,
 }) {
   const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
@@ -30,6 +31,18 @@ export default function ManualLabel({
   useEffect(() => {
     setStatus('')
   }, [index, symbol])
+
+  const persistRef = useRef(null)
+
+  useEffect(() => {
+    function onKeyDown(event) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
+      event.preventDefault()
+      persistRef.current?.(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   if (!zones.length) {
     return (
@@ -44,6 +57,7 @@ export default function ManualLabel({
   }
 
   async function persist(forceLabel) {
+    if (disabled || saving) return
     const entryNumber = Number(entry)
     const stopNumber = Number(stop)
     const targetNumber = Number(target)
@@ -91,12 +105,15 @@ export default function ManualLabel({
           behavior: row.behavior,
         })
       }
+      if (typeof onAdvance === 'function') onAdvance()
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Save failed')
     } finally {
       setSaving(false)
     }
   }
+
+  persistRef.current = persist
 
   function setField(field, value) {
     onPricesChange({
@@ -109,7 +126,7 @@ export default function ManualLabel({
   const modeLabel = String(zone.leg_out_mode || '').includes('SUPER') ? 'SUPER' : 'SINGLE'
   const defaultHint = reviewed
     ? `Reviewed already · ${reviewed.outcome_label || 'saved'}`
-    : 'Drag blue handles on the right of the box'
+    : 'Drag Entry / SL / Target lines on the chart'
 
   return (
     <div className="manual-label">
@@ -140,6 +157,14 @@ export default function ManualLabel({
           </span>
         ) : (
           <span className="outcome-tag flat">Not reviewed</span>
+        )}
+        {Number.isFinite(Number(reviewed?.p_bounce)) && (
+          <span
+            className="outcome-tag model"
+            title="Job 1 LightGBM chance this saved plan is a win. The tag beside it is the real label."
+          >
+            model {(Number(reviewed.p_bounce) * 100).toFixed(1)}%
+          </span>
         )}
       </div>
 
@@ -179,6 +204,7 @@ export default function ManualLabel({
           className="manual-save"
           disabled={disabled || saving}
           onClick={() => persist(null)}
+          title="Save or update this zone (Ctrl+S)"
         >
           {reviewed && reviewed.outcome_label !== 'bad_entry' ? 'Update' : 'Save'}
         </button>

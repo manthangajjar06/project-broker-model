@@ -232,6 +232,16 @@ export default function App() {
     setSelected(item)
   }
 
+  function advanceAfterLabel() {
+    if (labelIndex < labelZones.length - 1) {
+      setLabelIndex(labelIndex + 1)
+      return
+    }
+    const position = symbols.findIndex((item) => item.symbol === selected?.symbol)
+    const next = position >= 0 ? symbols[position + 1] : null
+    if (next) chooseSymbol(next)
+  }
+
   return (
     <div className="app">
       <header className="chrome">
@@ -295,15 +305,22 @@ export default function App() {
               disabled={loading}
               symbol={selected?.symbol || ''}
               reviewedMap={reviewedMap}
+              onAdvance={advanceAfterLabel}
               onSaved={(row) => {
                 setReviewedRows((previous) => {
                   const key = reviewKey(row.symbol, row.zone_start, row.zone_end)
+                  const prior = previous.find(
+                    (item) => reviewKey(item.symbol, item.zone_start, item.zone_end) === key,
+                  )
                   const next = previous.filter(
                     (item) => reviewKey(item.symbol, item.zone_start, item.zone_end) !== key,
                   )
-                  next.push(row)
+                  next.push(prior?.p_bounce == null ? row : { ...row, p_bounce: prior.p_bounce })
                   return next
                 })
+                loadReviewed(row.symbol)
+                  .then((rows) => setReviewedRows(rows))
+                  .catch(() => {})
               }}
             />
           </div>
@@ -327,6 +344,7 @@ export default function App() {
         <ChartStage
           bars={bars}
           symbol={loadedName}
+          seriesKey={loadedFile}
           reviewRow={reviewRow}
           labelLevel={labelLevel}
           onIndexChange={setActiveIndex}

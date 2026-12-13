@@ -8,7 +8,7 @@ import pandas as pd
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scan_fresh_zones import ScanConfiguration, SymbolScanResult, run
+from scan_fresh_zones import ScanConfiguration, SymbolScanResult, run, scan_symbol
 
 
 class SingleSymbolScanTests(TestCase):
@@ -30,6 +30,32 @@ class SingleSymbolScanTests(TestCase):
         self.assertEqual(exit_code, 0)
         scan_symbol.assert_awaited_once_with(configuration)
         write_zones.assert_called_once_with(result)
+
+    def test_scan_symbol_asks_the_session_for_two_hour_candles(self):
+        configuration = ScanConfiguration()
+        seen = {}
+
+        class Session:
+            async def candles(self, instrument, start, end, symbol=""):
+                seen["instrument"] = instrument
+                seen["symbol"] = symbol
+                seen["start"] = start
+                seen["end"] = end
+                return []
+
+        with (
+            patch("scan_fresh_zones.find_fresh_zones", return_value=[]) as find_fresh_zones,
+            patch("scan_fresh_zones.open_direct_session") as open_direct_session,
+        ):
+            result = asyncio.run(scan_symbol(configuration, session=Session()))
+
+        open_direct_session.assert_not_called()
+        self.assertEqual(seen["instrument"], "1270529")
+        self.assertEqual(seen["symbol"], "ICICIBANK")
+        self.assertEqual(result.symbol, "NSE:ICICIBANK")
+        self.assertEqual(result.zones, [])
+        find_fresh_zones.assert_called_once()
+        self.assertEqual(find_fresh_zones.call_args.args[0], [])
 
 
 if __name__ == "__main__":

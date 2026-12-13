@@ -1,7 +1,10 @@
-"""Manual entry point: download NIFTY 100, resolve Kite tokens, scan every chart.
+"""Manual entry point: download NIFTY 100, resolve Kite tokens, load 2-hour history.
 
 Run from the project root:
     python crone-job/run_nifty100.py [--cdp-url http://127.0.0.1:9222] [--limit 5]
+
+Brave opens only for Kite login. The app code, when needed, is asked on
+Telegram. Candles then come from Kite's /2hour history URL, not from the chart.
 """
 
 from __future__ import annotations
@@ -26,6 +29,13 @@ if str(JOB_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(JOB_DIRECTORY))
 
 from batch_scan import BatchScanResult, scan_configurations  # noqa: E402
+from kite_history import (  # noqa: E402
+    HistoryError,
+    TokenRejected,
+    instrument_from_chart_url,
+    open_direct_session,
+    read_browser_session,
+)
 from kite_instruments import chart_url, resolve_symbols  # noqa: E402
 from kite_login import (  # noqa: E402
     LoginError,
@@ -36,7 +46,7 @@ from kite_login import (  # noqa: E402
 )
 from kite_telegram import enter_totp_via_telegram  # noqa: E402
 from nifty100 import load_nifty100_constituents  # noqa: E402
-from scan_fresh_zones import ScanConfiguration  # noqa: E402
+from scan_fresh_zones import ScanConfiguration, scan_symbol  # noqa: E402
 from telegram import notify  # noqa: E402
 from telegram.client import TelegramError  # noqa: E402
 
@@ -112,12 +122,12 @@ def ensure_brave_running(
     )
 
 
-def build_configurations(symbols, cdp_url):
+def build_configurations(symbols):
     resolved = resolve_symbols(list(symbols))
     for name in resolved.unresolved:
         LOG.warning("No NSE equity token in Kite's list for %s (renamed/delisted?) - skipped.", name)
     return [
-        ScanConfiguration(symbol=f"NSE:{name}", chart_url=chart_url(name, token), cdp_url=cdp_url)
+        ScanConfiguration(symbol=f"NSE:{name}", chart_url=chart_url(name, token))
         for name, token in resolved.tokens.items()
     ], resolved.unresolved
 
@@ -185,8 +195,26 @@ def deliver_batch_to_telegram(batch: BatchScanResult, unresolved) -> None:
     )
 
 
+async def _scan_with_session(
+    authorization: str,
+    user_id: str,
+    configurations: list[ScanConfiguration],
+) -> BatchScanResult:
+    """Request 2-hour history for every symbol with one direct Kite session."""
+
+    if not configurations:
+        return await scan_configurations([])
+    confirm_instrument = instrument_from_chart_url(configurations[0].chart_url)
+
+    async with open_direct_session(authorization, user_id, confirm_instrument) as session:
+        async def scanner(configuration: ScanConfiguration):
+            return await scan_symbol(configuration, session=session)
+
+        return await scan_configurations(configurations, scanner=scanner)
+
+
 async def login_if_needed(cdp_url: str) -> str:
-    """Log in through Brave. App codes are collected on Telegram."""
+    """Log in through Brave. The only prompt is the app code on Telegram."""
 
     from playwright.async_api import async_playwright
 
@@ -215,7 +243,6 @@ async def main_async(cdp_url: str, limit: int | None, skip_login: bool = False) 
             if login_status == "already-logged-in":
                 notify.notify_already_logged_in()
             if not _cdp_is_ready(cdp_url):
-                # Brave exited after login; relaunch it (the profile keeps the session) and re-check login.
                 LOG.warning("Brave stopped after login; restarting it.")
                 await asyncio.to_thread(ensure_brave_running, cdp_url)
                 await login_if_needed(cdp_url)
@@ -227,11 +254,21 @@ async def main_async(cdp_url: str, limit: int | None, skip_login: bool = False) 
                 LOG.exception("Could not send the Telegram login-failed notice.")
             return 1
 
+    try:
+        authorization, user_id = await read_browser_session(cdp_url)
+    except TokenRejected as error:
+        LOG.error("Could not read the Kite session from Brave: %s", error)
+        return 1
+
     symbols = load_nifty100_constituents().symbols
     if limit:
         symbols = symbols[:limit]
-    configurations, unresolved = build_configurations(symbols, cdp_url)
-    batch = await scan_configurations(configurations)
+    configurations, unresolved = build_configurations(symbols)
+    try:
+        batch = await _scan_with_session(authorization, user_id, configurations)
+    except (TokenRejected, HistoryError) as error:
+        LOG.error("Kite history is not available: %s", error)
+        return 1
     write_batch(batch, unresolved)
     LOG.info("Saved %s", OUTPUT_FILE)
     try:

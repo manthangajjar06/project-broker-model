@@ -10,21 +10,28 @@ Flow
 
      premature_entry  entry fill then target inside sessions 1..5
                       (before the normal day-6 entry window)
-     nothing          stop traded before any entry fill in that
-                      early window (we would not have taken it yet)
+     nothing          reserved / rare (stop-before-fill no longer voids)
      win              after day 6, filled and target before stop
      loss             filled and stop before target (early or armed)
      no_fill          limit never filled in the path window
      unresolved       path ended without a clear result
 
-Open at/below entry (still above stop) counts as an entry fill.
+Open between stop and entry (or a range trade of entry) counts as a fill.
+A gap through stop without trading entry is not a fill and does not void
+the setup — keep waiting. On a dip-fill bar (open below entry), the
+same-bar stop wick is ignored so a later target can still count.
+
+On a fill bar that opens above entry, the open itself is never a target
+hit (not long yet). A non-bullish bar still ignores the high (it may have
+printed before the dip-fill). A bullish bar (close > open) assumes
+Open→Low(fill)→High→Close, so a post-fill high can be the target; if that
+same bar also trades the stop, stop-first still wins.
 
 One training file only: dataset.csv next to this package.
 """
 
 from __future__ import annotations
 
-import csv
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -33,6 +40,7 @@ from typing import Sequence
 
 from Model.behavior import PathCandle, label_path
 from Model.clock import known_clock
+from Model.dataset_io import append_row_atomic, read_rows, write_rows_atomic, write_text_atomic
 from Model.company_age import bars_allow_labeling, company_is_old_enough, first_bar_date
 from Model.fill import ClosedCandle
 from Model.higher import HigherBook
@@ -297,7 +305,6 @@ def save_manual_label(
         row[name] = value
 
     updated = _upsert_dataset_row(path, row, names)
-    _write_dataset_meta(path, names)
 
     return SavedRow(
         symbol=symbol,
@@ -413,12 +420,31 @@ def _entry_fills(candle: ClosedCandle, plan: Plan) -> bool:
     Counts:
       - bar range trades the entry price
       - open at/below entry but still above stop (gap / opened through the limit)
+
+    Opening at/through stop is not a fill — you never rested in the entry
+    zone. Same-bar stop handling after a real fill belongs in
+    `_resolve_after_fill`.
     """
     if candle.low <= plan.entry <= candle.high:
         return True
     if plan.stop < candle.open <= plan.entry:
         return True
     return False
+
+
+def _fill_bar_target_ignores(
+    candle: ClosedCandle, plan: Plan
+) -> tuple[bool, bool]:
+    """Return (ignore_open_target, ignore_wick_target) for a just-filled bar.
+
+    Open above entry: not long at the open, so open-through-target never
+    counts. The high is ignored only on non-bullish bars (high may be
+    pre-fill). Bullish bars assume Open→Low(fill)→High→Close.
+    """
+    if candle.open <= plan.entry:
+        return False, False
+    bullish = candle.close > candle.open
+    return True, (not bullish)
 
 
 def _resolve_after_fill(
@@ -429,17 +455,65 @@ def _resolve_after_fill(
     filled_note: str,
     ignore_stop: bool = False,
     ignore_target: bool = False,
+    ignore_open_target: bool | None = None,
+    ignore_wick_target: bool | None = None,
 ) -> _ArmedHit | None:
-    """After a fill: target → win_label, stop → loss (stop-first if both).
+    """After a fill: target → win_label, stop → loss.
 
-    Same-bar path assumptions on the fill candle:
-      - open below entry → dip before reclaim is not a stop
-      - open above entry → high before the dip-fill is not a target
-        (e.g. opened above target, sold through entry)
+    Priority:
+      1. Open already at/through target → win (gap / open above target)
+      2. Open already at/through stop → loss
+      3. Same bar trades both: bearish bar is Open→High→Low (target first);
+         bullish or doji stays stop-first
+      4. Stop alone / target alone
+
+    Fill-bar flags:
+      - open below entry → ignore pre-fill stop wick
+      - open above entry → ignore open-through-target; ignore the high only
+        on non-bullish bars (see `_fill_bar_target_ignores`)
+      - `ignore_target=True` still ignores both open and wick target (legacy)
     """
+    skip_open_target = (
+        ignore_target if ignore_open_target is None else ignore_open_target
+    )
+    skip_wick_target = (
+        ignore_target if ignore_wick_target is None else ignore_wick_target
+    )
+
+    # Gap / open through a level: that side wins before any same-bar wick.
+    if (not skip_open_target) and candle.open >= plan.target:
+        return _ArmedHit(
+            label=win_label,
+            candle_index=candle.index,
+            notes=(
+                f"{filled_note}; opened at/above target on "
+                f"{candle.date} {candle.time}."
+            ),
+        )
+    if (not ignore_stop) and candle.open <= plan.stop:
+        return _ArmedHit(
+            label=LABEL_LOSS,
+            candle_index=candle.index,
+            notes=(
+                f"{filled_note}; opened at/below stop on "
+                f"{candle.date} {candle.time}."
+            ),
+        )
+
     traded_stop = (not ignore_stop) and candle.low <= plan.stop
-    traded_target = (not ignore_target) and candle.high >= plan.target
+    traded_target = (not skip_wick_target) and candle.high >= plan.target
     if traded_stop and traded_target:
+        # Bearish: Open → High → Low → Close, so the target printed first.
+        # Bullish is Open → Low → High, and a doji has no order → stop-first.
+        if candle.close < candle.open:
+            return _ArmedHit(
+                label=win_label,
+                candle_index=candle.index,
+                notes=(
+                    f"{filled_note} on {candle.date} {candle.time}; "
+                    "bearish bar traded target before stop."
+                ),
+            )
         return _ArmedHit(
             label=LABEL_LOSS,
             candle_index=candle.index,
@@ -471,7 +545,8 @@ def _walk_armed_limit(
 ) -> _ArmedHit | None:
     """After day 6: wait for entry fill (unless already filled), then stop or target.
 
-    No bar expiry. Stop-first if the same bar trades both stop and target.
+    No bar expiry. A bearish bar that trades both takes the target first.
+    A bullish or doji bar that trades both stays stop-first.
     Returns None when the entry is never traded in this window.
     """
     filled = already_filled
@@ -482,14 +557,18 @@ def _walk_armed_limit(
                 continue
             filled = True
             # Open below entry → ignore pre-fill stop wick.
-            # Open above entry → ignore pre-fill high (not a post-fill target).
+            # Open above entry → see `_fill_bar_target_ignores`.
+            ignore_open_target, ignore_wick_target = _fill_bar_target_ignores(
+                candle, plan
+            )
             hit = _resolve_after_fill(
                 candle,
                 plan,
                 win_label=LABEL_WIN,
                 filled_note="Filled",
                 ignore_stop=candle.open < plan.entry,
-                ignore_target=candle.open > plan.entry,
+                ignore_open_target=ignore_open_target,
+                ignore_wick_target=ignore_wick_target,
             )
             if hit is not None:
                 return hit
@@ -515,9 +594,10 @@ def _scan_early_window(
     """Inspect sessions 1..5. Signal date is session 1.
 
     Rules (simple):
-      - stop before any entry fill → nothing (would not take the trade yet)
+      - stop before any entry fill → keep waiting (no position yet; not nothing)
       - after entry fill → target = premature_entry, stop = loss
-      - open below entry counts as a fill; same-bar stop wick is ignored
+      - open below entry (above stop) counts as a fill; same-bar stop wick
+        is ignored so a reclaim-then-target can still resolve
       - fill without stop/target → filled=True so day-6+ keeps the open trade
     """
     filled = False
@@ -536,13 +616,17 @@ def _scan_early_window(
         if not filled:
             if _entry_fills(candle, plan):
                 filled = True
+                ignore_open_target, ignore_wick_target = _fill_bar_target_ignores(
+                    candle, plan
+                )
                 hit = _resolve_after_fill(
                     candle,
                     plan,
                     win_label=LABEL_PREMATURE,
                     filled_note="Filled",
                     ignore_stop=candle.open < plan.entry,
-                    ignore_target=candle.open > plan.entry,
+                    ignore_open_target=ignore_open_target,
+                    ignore_wick_target=ignore_wick_target,
                 )
                 if hit is not None:
                     return _EarlyScan(
@@ -559,20 +643,7 @@ def _scan_early_window(
                     )
                 continue
 
-            # Stop without a fill voids the early window.
-            if candle.low <= plan.stop:
-                return _EarlyScan(
-                    hit=_EarlyHit(
-                        label=LABEL_NOTHING,
-                        candle_index=candle.index,
-                        touched_entry=False,
-                        notes=(
-                            f"Stop traded on session {session} before entry fill "
-                            f"(before day {ENTRY_ON_SESSION}). Labeled nothing."
-                        ),
-                    ),
-                    filled=False,
-                )
+            # Stop without a fill: not in the trade yet — keep waiting for entry.
             continue
 
         hit = _resolve_after_fill(
@@ -676,44 +747,29 @@ def _dataset_fieldnames(feature_cols: Sequence[str]) -> list[str]:
 
 
 def _upsert_dataset_row(path: Path, row: dict, feature_cols: Sequence[str]) -> bool:
-    """Insert or replace the row with the same symbol + decided_at."""
+    """Insert or replace the row with the same symbol + decided_at.
+
+    A new zone is appended. An update rewrites the file only then.
+    """
     fieldnames = _dataset_fieldnames(feature_cols)
-    existing: list[dict] = []
-    updated = False
+    packed = {key: row.get(key, "") for key in fieldnames}
+    rows = read_rows(path, fieldnames)
+    for index, old in enumerate(rows):
+        if (
+            old.get("symbol", "").upper() == packed["symbol"]
+            and old.get("decided_at") == packed["decided_at"]
+        ):
+            rows[index] = packed
+            write_rows_atomic(path, fieldnames, rows)
+            _write_dataset_meta(path, feature_cols, len(rows))
+            return True
 
-    if path.exists():
-        with path.open("r", encoding="utf-8", newline="") as handle:
-            reader = csv.DictReader(handle)
-            for old in reader:
-                same = (
-                    old.get("symbol", "").upper() == row["symbol"]
-                    and old.get("decided_at") == row["decided_at"]
-                )
-                if same:
-                    existing.append({key: row.get(key, "") for key in fieldnames})
-                    updated = True
-                else:
-                    cleaned = {key: old.get(key, MISSING) for key in fieldnames}
-                    existing.append(cleaned)
-
-    if not updated:
-        existing.append({key: row.get(key, "") for key in fieldnames})
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        for item in existing:
-            writer.writerow(item)
-    return updated
+    append_row_atomic(path, fieldnames, packed)
+    _write_dataset_meta(path, feature_cols, len(rows))
+    return False
 
 
-def _write_dataset_meta(path: Path, feature_cols: Sequence[str]) -> None:
-    row_count = 0
-    if path.exists():
-        with path.open("r", encoding="utf-8", newline="") as handle:
-            row_count = max(sum(1 for _ in handle) - 1, 0)
-
+def _write_dataset_meta(path: Path, feature_cols: Sequence[str], row_count: int) -> None:
     meta = {
         "dataset_path": str(path),
         "feature_names": list(feature_cols),
@@ -747,7 +803,7 @@ def _write_dataset_meta(path: Path, feature_cols: Sequence[str]) -> None:
         ],
         "y_bounce": "1 only for win (target before stop after day-6 arm); else 0",
     }
-    DATASET_META_PATH.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    write_text_atomic(DATASET_META_PATH, json.dumps(meta, indent=2) + "\n")
 
 
 def labelable_zone_to_dict(zone: LabelableZone) -> dict:

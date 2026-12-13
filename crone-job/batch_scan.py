@@ -1,8 +1,9 @@
 """Reliable sequential orchestration for independently configured symbol scans.
 
-The module contains no NIFTY-list download, output formatting, or browser URL
-resolution. Its only responsibility is to make sure a failure for one symbol
+The module contains no NIFTY-list download, output formatting, or history
+requests. Its only responsibility is to make sure a failure for one symbol
 is recorded and never prevents the remaining configured symbols from running.
+A rejected Zerodha session stops the batch instead of failing every later symbol.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from typing import Final
 
 import pandas as pd
 
+from kite_history import TokenRejected
 from scan_fresh_zones import ScanConfiguration, SymbolScanResult, scan_symbol
 
 
@@ -52,10 +54,10 @@ async def scan_configurations(
 ) -> BatchScanResult:
     """Scan configurations sequentially, retaining failures and continuing.
 
-    Sequential execution is intentional: every scan talks to the same logged-in
-    Kite browser profile, and one chart's history loading should complete before
-    the next chart changes. The caller provides complete configurations so this
-    module remains independent of Kite's instrument-ID lookup details.
+    Sequential execution is intentional: every symbol uses the same Kite
+    session, and the history server is rate limited. The caller provides
+    complete configurations so this module remains independent of Kite's
+    instrument-ID lookup details.
     """
 
     started_at = pd.Timestamp.now(tz="Asia/Kolkata")
@@ -65,6 +67,18 @@ async def scan_configurations(
     for position, configuration in enumerate(configurations, start=1):
         try:
             result = await scanner(configuration)
+        except TokenRejected as error:
+            failures.append(SymbolScanFailure(
+                symbol=configuration.symbol,
+                error_type="TokenRejected",
+                message=str(error),
+            ))
+            LOG.error(
+                "Zerodha rejected the session while scanning %s; stopping the batch. %s",
+                configuration.symbol,
+                error,
+            )
+            break
         except Exception as error:  # Per-symbol isolation is this module's purpose.
             failure = SymbolScanFailure(
                 symbol=configuration.symbol,

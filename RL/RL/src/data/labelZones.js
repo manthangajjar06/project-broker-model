@@ -8,8 +8,15 @@ const ACCEPT_AT = 0.55
 
 /**
  * One zone per pattern + start (same rule as Python keep_one / chart markers).
- * Higher probability wins; SUPER wins ties.
+ * If SUPER is scored for that start, keep SUPER. Else higher probability wins.
  */
+function preferZone(zone, current) {
+  const zoneSuper = zone.legOutMode === 'SUPER'
+  const currentSuper = current.legOutMode === 'SUPER'
+  if (zoneSuper !== currentSuper) return zoneSuper
+  return zone.probability > current.probability
+}
+
 function keepOneAccepted(zones) {
   const chosen = new Map()
   const order = []
@@ -21,10 +28,7 @@ function keepOneAccepted(zones) {
       order.push(key)
       continue
     }
-    if (
-      zone.probability > current.probability
-      || (zone.probability === current.probability && zone.legOutMode === 'SUPER')
-    ) {
+    if (preferZone(zone, current)) {
       chosen.set(key, zone)
     }
   }
