@@ -22,6 +22,7 @@ function labelWorkerCodeStamp() {
   const files = [
     'Model/label_worker.py',
     'Model/bounce_score.py',
+    'Model/bounce_features.py',
     'Model/manual_label.py',
     'Model/dataset_io.py',
     'Model/fill.py',
@@ -380,11 +381,14 @@ function attachDataApi(middlewares) {
           const scored = await callLabelWorker({ cmd: 'bounce', symbol })
           if (scored?.ok && Array.isArray(scored.rows)) {
             const byZone = new Map(
-              scored.rows.map((row) => [`${row.zone_start}|${row.zone_end}`, row.p_bounce]),
+              scored.rows.map((row) => [`${row.zone_start}|${row.zone_end}`, row]),
             )
             for (const row of rows) {
-              const chance = byZone.get(`${row.zone_start}|${row.zone_end}`)
-              if (Number.isFinite(chance)) row.p_bounce = chance
+              const scoredRow = byZone.get(`${row.zone_start}|${row.zone_end}`)
+              if (!scoredRow || !Number.isFinite(scoredRow.p_bounce)) continue
+              row.p_bounce = scoredRow.p_bounce
+              row.in_sample = scoredRow.in_sample === true
+              row.score_note = scoredRow.score_note || ''
             }
           }
         } catch {

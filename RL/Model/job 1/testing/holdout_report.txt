@@ -1,0 +1,10 @@
+train rows 2432  trees 645  cutoff 0.537295
+test returns 1223  years 2024-2026  base 0.4350
+same bar 353  still open after the fill 870
+taken n 477  win 0.7275 [0.6789, 0.7771]
+expR 2.205 [1.940, 2.466]
+PASS  taken win-rate interval sits above the 2024-2026 base rate
+PASS  expected-R interval sits above zero
+still open: n 870 base 0.5701  taken n 425 win 0.7412
+2024-2026 test passed
+live frozen file was not changed

@@ -273,6 +273,13 @@
   font-weight: 600;
 }
 
+.outcome-tag.model-sample {
+  color: #8a5a00;
+  border-color: #f0d7a2;
+  background: #fff7e8;
+  font-weight: 600;
+}
+
 .outcome-tag.skipped {
   color: #b71c1c;
   border-color: #ef9a9a;
@@ -324,10 +331,11 @@
 
 .manual-zone {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex: none;
+  flex: 1;
+  min-width: 0;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }

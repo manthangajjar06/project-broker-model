@@ -1,0 +1,13 @@
+oof rows 2074  years 2019-2023  base rate 0.4619
+zone features 1  trees [1, 3, 1, 6, 2]
+birth features 111  trees [8, 68, 1, 42, 4]
+return features 114  trees [83, 220, 19, 126, 1]
+AUC zone 0.4958  birth 0.5483  return 0.7516
+PASS  return AUC beats zone score and birth features
+zone taken n 390 cutoff 0.4610  win 0.4590 [0.4122, 0.5134]  expR 1.185 [0.879, 1.510]
+birth taken n 311 cutoff 0.4647  win 0.5595 [0.4985, 0.6156]  expR 0.977 [0.699, 1.252]
+return taken n 311 cutoff 0.5373  win 0.7331 [0.6783, 0.7880]  expR 2.192 [1.853, 2.571]
+PASS  return taken win-rate interval sits above the base rate
+PASS  return expected-R interval sits above zero
+kept
+2019-2023 gate passed; 2024-2026 was not run

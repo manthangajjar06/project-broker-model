@@ -1,65 +1,114 @@
-"""Score saved dataset rows with the Job 1 LightGBM bounce model.
+"""Scores the chart shows for each saved zone.
 
-The chart calls this for one symbol. Features are the columns already stored
-on the row, so the chance matches the model that was trained on Colab.
+The number is the return model's chance that the target is hit before the stop,
+taken when price comes back to the zone. 2019–2023 uses the out-of-fold scores.
+2024–2026 uses the one held-out test. frozen_candidate.txt stays on disk and is
+not the chart score.
 """
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
-import lightgbm as lgb
 import pandas as pd
 
 MODEL_DIR = Path(__file__).resolve().parent
-MODEL_PATH = MODEL_DIR / "job 1" / "output" / "bounce_model.txt"
-DATASET_PATH = MODEL_DIR / "dataset.csv"
+JOB_DIR = MODEL_DIR / "job 1"
+OOF_PATH = JOB_DIR / "testing" / "oof_scores.csv"
+HOLDOUT_PATH = JOB_DIR / "testing" / "holdout_scores.csv"
+RETURN_MODEL_PATH = JOB_DIR / "return_candidate.txt"
+LOG_PATH = JOB_DIR / "shadow_log.csv"
+CUTOFF = 0.537295
 
-_booster: lgb.Booster | None = None
-_mtime_ns: int | None = None
+_mtime_ns: tuple[int, int] | None = None
 _by_symbol: dict[str, list[dict]] | None = None
 
 
 def scores_for_symbol(symbol: str) -> list[dict]:
-    """Return zone keys and P(bounce) for one symbol's saved rows."""
+    """Return zone keys and the return model's P(bounce) for one symbol."""
     symbol = symbol.upper().strip()
     _ensure_loaded()
     assert _by_symbol is not None
     return list(_by_symbol.get(symbol, []))
 
 
-def _ensure_loaded() -> None:
-    global _booster, _mtime_ns, _by_symbol
-    if not MODEL_PATH.is_file():
-        raise FileNotFoundError(f"Bounce model not found: {MODEL_PATH}")
-    if not DATASET_PATH.is_file():
-        raise FileNotFoundError(f"Dataset not found: {DATASET_PATH}")
+def _write_log(rows: list[dict]) -> None:
+    temporary = LOG_PATH.with_suffix(".csv.tmp")
+    fields = [
+        "symbol",
+        "decided_at",
+        "zone_start",
+        "zone_end",
+        "year",
+        "outcome_label",
+        "p_primary",
+        "p_shadow",
+        "primary_in_sample",
+        "shadow_in_sample",
+    ]
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    temporary.replace(LOG_PATH)
 
-    mtime = DATASET_PATH.stat().st_mtime_ns
-    if _by_symbol is not None and _mtime_ns == mtime and _booster is not None:
+
+def _return_scores() -> pd.DataFrame:
+    oof = pd.read_csv(OOF_PATH)
+    oof = oof.loc[oof["model"].astype(str).eq("return")].copy()
+    oof["outcome_label"] = ""
+    holdout = pd.read_csv(HOLDOUT_PATH)
+    columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p"]
+    both = pd.concat([oof[columns], holdout[columns]], ignore_index=True)
+    both["symbol"] = both["symbol"].astype(str).str.upper()
+    both["zone_start"] = both["zone_start"].astype(int)
+    both["zone_end"] = both["zone_end"].astype(int)
+    both["year"] = both["year"].astype(int)
+    both["p"] = both["p"].astype(float)
+    return both.drop_duplicates(["symbol", "zone_start", "zone_end"], keep="last")
+
+
+def _ensure_loaded() -> None:
+    global _mtime_ns, _by_symbol
+    for path in (OOF_PATH, HOLDOUT_PATH, RETURN_MODEL_PATH):
+        if not path.is_file():
+            raise FileNotFoundError(f"Return model score file not found: {path}")
+
+    stamp = (OOF_PATH.stat().st_mtime_ns, HOLDOUT_PATH.stat().st_mtime_ns)
+    if _by_symbol is not None and _mtime_ns == stamp:
         return
 
-    booster = _booster or lgb.Booster(model_file=str(MODEL_PATH))
-    frame = pd.read_csv(DATASET_PATH)
-    names = list(booster.feature_name())
-    missing = [name for name in names if name not in frame.columns]
-    if missing:
-        raise ValueError(f"Dataset is missing {len(missing)} model features")
-
-    probabilities = booster.predict(frame[names])
+    scores = _return_scores()
     grouped: dict[str, list[dict]] = {}
-    symbols = frame["symbol"].astype(str).str.upper()
-    starts = frame["zone_start"].astype(int)
-    ends = frame["zone_end"].astype(int)
-    for row_symbol, start, end, probability in zip(symbols, starts, ends, probabilities, strict=True):
-        grouped.setdefault(str(row_symbol), []).append(
+    logged: list[dict] = []
+    for row in scores.itertuples(index=False):
+        symbol = str(row.symbol)
+        taken = float(row.p) >= CUTOFF
+        grouped.setdefault(symbol, []).append(
             {
-                "zone_start": int(start),
-                "zone_end": int(end),
-                "p_bounce": round(float(probability), 6),
+                "zone_start": int(row.zone_start),
+                "zone_end": int(row.zone_end),
+                "p_bounce": round(float(row.p), 6),
+                "in_sample": False,
+                "score_note": "taken" if taken else "skipped",
+            }
+        )
+        logged.append(
+            {
+                "symbol": symbol,
+                "decided_at": pd.Timestamp(row.decided_at).isoformat(),
+                "zone_start": int(row.zone_start),
+                "zone_end": int(row.zone_end),
+                "year": int(row.year),
+                "outcome_label": str(row.outcome_label),
+                "p_primary": round(float(row.p), 6),
+                "p_shadow": "",
+                "primary_in_sample": 0,
+                "shadow_in_sample": 0,
             }
         )
 
-    _booster = booster
-    _mtime_ns = mtime
+    _write_log(logged)
+    _mtime_ns = stamp
     _by_symbol = grouped

@@ -161,10 +161,14 @@ export default function ManualLabel({
         {Number.isFinite(Number(reviewed?.p_bounce)) && (
           <span
             className="outcome-tag model"
-            title="Job 1 LightGBM chance this saved plan is a win. The tag beside it is the real label."
+            title="Return model, scored when price comes back. 53.7% and above is the taken group. The tag beside it is the real label."
           >
             model {(Number(reviewed.p_bounce) * 100).toFixed(1)}%
+            {reviewed.score_note ? ` · ${reviewed.score_note}` : ''}
           </span>
+        )}
+        {reviewed?.in_sample === true && (
+          <span className="outcome-tag model-sample">{reviewed.score_note || 'in-sample, trained on this row'}</span>
         )}
       </div>
 

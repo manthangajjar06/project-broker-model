@@ -315,7 +315,16 @@ export default function App() {
                   const next = previous.filter(
                     (item) => reviewKey(item.symbol, item.zone_start, item.zone_end) !== key,
                   )
-                  next.push(prior?.p_bounce == null ? row : { ...row, p_bounce: prior.p_bounce })
+                  next.push(
+                    prior?.p_bounce == null
+                      ? row
+                      : {
+                          ...row,
+                          p_bounce: prior.p_bounce,
+                          in_sample: prior.in_sample === true,
+                          score_note: prior.score_note || '',
+                        },
+                  )
                   return next
                 })
                 loadReviewed(row.symbol)
