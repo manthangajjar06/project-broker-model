@@ -15,11 +15,19 @@ import pandas as pd
 
 MODEL_DIR = Path(__file__).resolve().parent
 JOB_DIR = MODEL_DIR / "job 1"
-OOF_PATH = JOB_DIR / "testing" / "oof_scores.csv"
-HOLDOUT_PATH = JOB_DIR / "testing" / "holdout_scores.csv"
-RETURN_MODEL_PATH = JOB_DIR / "return_candidate.txt"
+USE_V2 = True
+
+if USE_V2:
+    OOF_PATH = JOB_DIR / "v2" / "v2_oof_scores.csv"
+    HOLDOUT_PATH = JOB_DIR / "v2" / "v2_holdout_scores.csv"
+    RETURN_MODEL_PATH = JOB_DIR / "v2" / "v2_config.json"
+else:
+    OOF_PATH = JOB_DIR / "testing" / "oof_scores.csv"
+    HOLDOUT_PATH = JOB_DIR / "testing" / "holdout_scores.csv"
+    RETURN_MODEL_PATH = JOB_DIR / "return_candidate.txt"
+
 LOG_PATH = JOB_DIR / "shadow_log.csv"
-CUTOFF = 0.537295
+CUTOFF = 0.5350 if USE_V2 else 0.537295
 
 _mtime_ns: tuple[int, int] | None = None
 _by_symbol: dict[str, list[dict]] | None = None
@@ -56,16 +64,25 @@ def _write_log(rows: list[dict]) -> None:
 
 def _return_scores() -> pd.DataFrame:
     oof = pd.read_csv(OOF_PATH)
-    oof = oof.loc[oof["model"].astype(str).eq("return")].copy()
-    oof["outcome_label"] = ""
     holdout = pd.read_csv(HOLDOUT_PATH)
-    columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p"]
+    if USE_V2:
+        oof["outcome_label"] = ""
+        oof["p"] = oof["p_joint"].astype(float)
+        holdout["p"] = holdout["p_joint"].astype(float)
+        columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p", "taken"]
+    else:
+        oof = oof.loc[oof["model"].astype(str).eq("return")].copy()
+        oof["outcome_label"] = ""
+        oof["taken"] = (oof["p"].astype(float) >= CUTOFF).astype(int)
+        holdout["taken"] = (holdout["p"].astype(float) >= CUTOFF).astype(int)
+        columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p", "taken"]
     both = pd.concat([oof[columns], holdout[columns]], ignore_index=True)
     both["symbol"] = both["symbol"].astype(str).str.upper()
     both["zone_start"] = both["zone_start"].astype(int)
     both["zone_end"] = both["zone_end"].astype(int)
     both["year"] = both["year"].astype(int)
     both["p"] = both["p"].astype(float)
+    both["taken"] = both["taken"].astype(int)
     return both.drop_duplicates(["symbol", "zone_start", "zone_end"], keep="last")
 
 
@@ -84,7 +101,7 @@ def _ensure_loaded() -> None:
     logged: list[dict] = []
     for row in scores.itertuples(index=False):
         symbol = str(row.symbol)
-        taken = float(row.p) >= CUTOFF
+        taken = int(row.taken) == 1
         grouped.setdefault(symbol, []).append(
             {
                 "zone_start": int(row.zone_start),
