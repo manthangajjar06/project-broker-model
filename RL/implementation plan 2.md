@@ -5,6 +5,7 @@
 **Data:** `RL/data`, Nifty 100, 2-hour bars. Daily / weekly / monthly built from those bars up to the decision clock.
 **Date locked:** 2026-11-23
 **Steps:** [`steps 2.md`](steps%202.md)
+**Progress update:** Job 1 (Bounceback Prediction Model V2, `RL/Model/job 1/v2`) is completed and locked (~80% holdout accuracy, leak-free verified). Existing Plan 1 and Plan 2 commitments below remain unchanged.
 
 Shared foundation (do not rebuild): Plan 1 Steps 1–14 — loaders, zones, frozen zone scorer `model.txt`, clock, HTF builders, `entry.py`, fills, behaviors, memory, baseline, paper costs.
 
@@ -40,6 +41,19 @@ Optional, after Job 1 review shows systematic misses (e.g. bounce from slightly 
 3. **Buffer model:** learn entry/stop shift in ATR from near-misses, then re-score bounce %.
 
 Hybrid does **not** mean hand-labeling every feature. Features stay automatic. Only the price(s) may be human for selected zones (prefer `no_fill` / near-miss first). Long-term goal: machine proposes that entry without clicking every zone.
+
+### Job 2B — per-trade upside ("how much will it go") *(added)*
+
+Separate LightGBM model predicting **per-trade, per-stock upside** (dynamic target / runner potential). Does **not** merge into or alter the completed Job 1 V2 bounce model.
+
+- **Data & method (same as V2):** 100-stock `RL/data` + cross-sectional breadth features at decision clock; leak-free walk-forward OOF pre-2024; 2024+ strictly held out with zero retuning.
+- **Sequential coordination (no parallel voting / no stop-loss conflict):**
+  1. `(entry, stop)` is fixed upstream (locked `entry.py`, or Job 2 Smart Entry/Stop).
+  2. Job 1 V2 scores calibrated bounce probability `P(hit base target T1 before stop | entry, stop)` on those exact prices.
+  3. Job 2B scores **pre-stop upside only** — labeled strictly on candles **before `stop` is hit** (never counting rallies that happen after a stop-out):
+     - Chained continuation probabilities `P(hit T_k before stop | hit T_{k-1})` (guarantees monotonic `P(T1) >= P(T2) >= ...`), and/or
+     - Conditional quantiles (`q25`, `q50`, `q75`) of pre-stop MFE (in R or ATR).
+  4. **Single Decision / EV Engine** combines `(entry, stop)`, Job 1 V2 `P(bounce)`, and Job 2B upside into one synchronized exit plan (either best net-EV target `T*`, or staged exit securing `T1` / breakeven stop + runner to `T2`).
 
 ### Job 3 — take / skip (after Jobs 1–2 are trusted)
 
@@ -127,6 +141,8 @@ See [`steps 2.md`](steps%202.md).
 5. Optional Job 2: `entry.py` tweak / hybrid human entry / buffer model  
 6. Take/skip + test 2024+  
 7. Optional Jev/Laya filter (never required)  
+
+*Addendum:* Steps 1–4 (Job 1 Bounceback V2) are complete in `RL/Model/job 1/v2`. Job 2B (per-trade upside, Step A5.5 in [`steps 2.md`](steps%202.md)) plugs in after Job 2 (or directly on locked `entry.py` + V2) and feeds into Step 6 (take/skip + test).
 
 ---
 

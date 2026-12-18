@@ -3,6 +3,7 @@
 **Contract:** [`implementation plan 2.md`](implementation%20plan%202.md)  
 **Plan 1 (unchanged):** [`implementation plan.md`](implementation%20plan.md) · [`steps.md`](steps.md)  
 **Status:** A1 dataset path is live (`outcome_rows.csv` / meta). Chart review UI + slim `outcomes.json` exist for label inspection. A2+ not started until A1 is verified complete for the agreed universe. Algorithm = **LightGBM**. Labels = **automatic** (bounce true **and** false). Plan 1 Steps 1–14 stay done.
+**Progress update:** Job 1 Bounceback Prediction Model V2 (`RL/Model/job 1/v2`) is completed and locked (pre-2024 walk-forward OOF + 2024–2026 holdout verified; `testing/` preserved). Existing steps below remain unchanged; Step A5.5 is added for per-trade upside.
 
 A Plan 2 step starts only after the previous Plan 2 step is verified. Do not patch a failed check inside a later step. After any change to a finished Plan 2 step, re-verify that step and every Plan 2 step after it.
 
@@ -90,6 +91,25 @@ Long-term: machine proposes the Job 2 entry so hybrid clicks shrink over time.
 
 ---
 
+## Step A5.5. Per-trade upside model ("how much will it go") *(added)*
+
+Separate LightGBM model predicting per-stock, per-trade upside beyond entry / base target `T1`. Does **not** modify or merge into completed Job 1 V2 (`RL/Model/job 1/v2`).
+
+- **Same approach as V2:** 100-stock `RL/data` + cross-sectional breadth features at `return_close`, scale-free ratios, strict walk-forward pre-2024 OOF, 2024+ held out with zero retuning.
+- **Sequential synchronization:**
+  - Conditioned on exact `(entry, stop)` from locked `entry.py` (or Step A5 if enabled) and Job 1 V2 `p_joint`.
+  - Labels computed **strictly before `stop` is hit** (post-stop rallies excluded): chained continuation `P(hit T_k before stop | hit T_{k-1})` and/or pre-stop MFE quantiles (`q25`, `q50`, `q75` in R/ATR).
+  - Single Decision / EV layer aligns `(entry, stop)`, Job 1 V2 bounce %, and Step A5.5 upside into one exit plan (optimal target or staged exit: protect `T1` / breakeven stop + runner to `T2`).
+
+**Verified when:**
+
+- Truncation test confirms zero future-bar leakage in features at `return_close`
+- Labels strictly ignore post-stop highs (stop-first trades record zero post-stop upside)
+- Chained target probabilities are monotonic (`P(T1) >= P(T2) >= ...`) and calibrated on pre-2024 OOF only
+- 2024+ holdout runs once with locked config and zero retuning; Job 1 V2 files stay untouched
+
+---
+
 ## Step A6. Take / skip and test
 
 Take when `p ≥` frozen cutoff, **or** feed probability into Plan 1 MaskablePPO. Run Step 16-style test walk on 2024+ with memory / weights frozen at end of 2023.
@@ -109,5 +129,7 @@ Side filter or chart assistant only. Same frozen question; own score. Does not r
 ## Order reminder
 
 1. A1 dataset (true + false) → 2. A2 LightGBM → 3. A3 threshold → 4. A4 chart → 5. A5 entry/buffers/hybrid (optional) → 6. A6 take/skip + test → 7. A7 Jev/Laya (optional)
+
+*Addendum:* Job 1 V2 (A1–A4) is complete in `RL/Model/job 1/v2`. Updated flow with upside addition: `A1–A4 (done) → A5 (optional entry/stop) → A5.5 (per-trade upside) → A6 (take/skip + test) → A7 (optional)`.
 
 Plan 1 Step 15 PPO remains in [`steps.md`](steps.md) and is not erased by this list.
