@@ -14,20 +14,14 @@ from pathlib import Path
 import pandas as pd
 
 MODEL_DIR = Path(__file__).resolve().parent
-JOB_DIR = MODEL_DIR / "job 1"
-USE_V2 = True
+V3_DIR = MODEL_DIR / "job 1" / "v3"
+MODEL_VERSION = "v3"
 
-if USE_V2:
-    OOF_PATH = JOB_DIR / "v2" / "v2_oof_scores.csv"
-    HOLDOUT_PATH = JOB_DIR / "v2" / "v2_holdout_scores.csv"
-    RETURN_MODEL_PATH = JOB_DIR / "v2" / "v2_config.json"
-else:
-    OOF_PATH = JOB_DIR / "testing" / "oof_scores.csv"
-    HOLDOUT_PATH = JOB_DIR / "testing" / "holdout_scores.csv"
-    RETURN_MODEL_PATH = JOB_DIR / "return_candidate.txt"
-
-LOG_PATH = JOB_DIR / "shadow_log.csv"
-CUTOFF = 0.5350 if USE_V2 else 0.537295
+OOF_PATH = V3_DIR / "v3_oof_scores.csv"
+HOLDOUT_PATH = V3_DIR / "v3_holdout_scores.csv"
+RETURN_MODEL_PATH = V3_DIR / "v3_config.json"
+LOG_PATH = V3_DIR / "shadow_log.csv"
+CUTOFF = 0.5550
 
 _mtime_ns: tuple[int, int] | None = None
 _by_symbol: dict[str, list[dict]] | None = None
@@ -65,17 +59,12 @@ def _write_log(rows: list[dict]) -> None:
 def _return_scores() -> pd.DataFrame:
     oof = pd.read_csv(OOF_PATH)
     holdout = pd.read_csv(HOLDOUT_PATH)
-    if USE_V2:
-        oof["outcome_label"] = ""
-        oof["p"] = oof["p_joint"].astype(float)
-        holdout["p"] = holdout["p_joint"].astype(float)
-        columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p", "taken"]
-    else:
-        oof = oof.loc[oof["model"].astype(str).eq("return")].copy()
-        oof["outcome_label"] = ""
-        oof["taken"] = (oof["p"].astype(float) >= CUTOFF).astype(int)
-        holdout["taken"] = (holdout["p"].astype(float) >= CUTOFF).astype(int)
-        columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p", "taken"]
+    oof["outcome_label"] = ""
+    oof["p"] = oof["p_joint"].astype(float)
+    holdout["p"] = holdout["p_joint"].astype(float)
+    oof["tier"] = oof["tier"].astype(str)
+    holdout["tier"] = holdout["tier"].astype(str)
+    columns = ["symbol", "decided_at", "zone_start", "zone_end", "year", "outcome_label", "p", "taken", "tier"]
     both = pd.concat([oof[columns], holdout[columns]], ignore_index=True)
     both["symbol"] = both["symbol"].astype(str).str.upper()
     both["zone_start"] = both["zone_start"].astype(int)
@@ -83,6 +72,7 @@ def _return_scores() -> pd.DataFrame:
     both["year"] = both["year"].astype(int)
     both["p"] = both["p"].astype(float)
     both["taken"] = both["taken"].astype(int)
+    both["tier"] = both["tier"].astype(str)
     return both.drop_duplicates(["symbol", "zone_start", "zone_end"], keep="last")
 
 
@@ -102,13 +92,15 @@ def _ensure_loaded() -> None:
     for row in scores.itertuples(index=False):
         symbol = str(row.symbol)
         taken = int(row.taken) == 1
+        tier = str(row.tier).strip()
+        note = f"{tier} taken" if tier in ("A+", "STD") else ("taken" if taken else "skipped")
         grouped.setdefault(symbol, []).append(
             {
                 "zone_start": int(row.zone_start),
                 "zone_end": int(row.zone_end),
                 "p_bounce": round(float(row.p), 6),
                 "in_sample": False,
-                "score_note": "taken" if taken else "skipped",
+                "score_note": note,
             }
         )
         logged.append(

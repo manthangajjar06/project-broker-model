@@ -1,0 +1,23 @@
+V3 OOF (2019-2023) rows=2074 candidate_feats=216 locked_feats=190
+STD Gate : p_joint >= 0.5550 AND ev_r >= 0.25 AND close_le_stop == 0
+A+  Gate : p_joint >= 0.6743 AND ev_r >= 0.25 AND close_le_stop == 0
+Folds    : [{'year': 2019, 'n_features': 186, 'n_lgb': 128, 'n_cat': 152, 'weights': [0.289, 0.619, 0.092, 0.0]}, {'year': 2020, 'n_features': 191, 'n_lgb': 286, 'n_cat': 176, 'weights': [0.471, 0.487, 0.042, 0.0]}, {'year': 2021, 'n_features': 190, 'n_lgb': 350, 'n_cat': 403, 'weights': [0.442, 0.527, 0.026, 0.005]}, {'year': 2022, 'n_features': 190, 'n_lgb': 264, 'n_cat': 350, 'weights': [0.505, 0.416, 0.023, 0.055]}, {'year': 2023, 'n_features': 190, 'n_lgb': 317, 'n_cat': 247, 'weights': [0.57, 0.316, 0.113, 0.0]}]
+
+=== ALL (2019-2023) ===
+  V2 BASELINE : n=2074 taken=940 | TP=708 TN=884 FP=232 FN=250 | Acc=0.7676 BalAcc=0.7656 MCC=0.5319 | Prec=0.7532 AUC=0.8532 PR-AUC=0.8057 ExpR=2.219
+  V3 MODEL    : n=2074 taken=901 | TP=685 TN=900 FP=216 FN=273 | Acc=0.7642 BalAcc=0.7607 MCC=0.5245 | Prec=0.7603 [0.7314,0.7886] AUC=0.8574 PR-AUC=0.8061 ExpR=2.295 [2.097,2.473]
+  V3 A+ TIER  : n_taken=464 (22.4% cov) | Prec=0.8319 | ExpR=2.585
+  DELTA vs V2 : Acc -0.0034, MCC -0.0074, Prec +0.0071, AUC +0.0042, ExpR +0.076
+
+=== OPEN ONLY (same_bar=0) ===
+  V2 BASELINE : n=1465 taken=868 | TP=641 TN=361 FP=227 FN=236 | Acc=0.6840 BalAcc=0.6724 MCC=0.3440 | Prec=0.7385 AUC=0.7289 PR-AUC=0.7882 ExpR=2.162
+  V3 MODEL    : n=1465 taken=828 | TP=613 TN=373 FP=215 FN=264 | Acc=0.6730 BalAcc=0.6667 MCC=0.3296 | Prec=0.7403 [0.7104,0.7703] AUC=0.7217 PR-AUC=0.7835 ExpR=2.210 [2.010,2.399]
+  V3 A+ TIER  : n_taken=414 (28.3% cov) | Prec=0.8116 | ExpR=2.541
+  DELTA vs V2 : Acc -0.0109, MCC -0.0144, Prec +0.0019, AUC -0.0072, ExpR +0.048
+
+=== YEAR-BY-YEAR V3 (ALL ROWS) ===
+  2019: n=405 taken=183 (A+=7@0.857) | Acc=0.7432 MCC=0.4854 Prec=0.7486 AUC=0.8303 ExpR=2.150
+  2020: n=437 taken=177 (A+=101@0.832) | Acc=0.7895 MCC=0.5734 Prec=0.7966 AUC=0.8786 ExpR=2.658
+  2021: n=385 taken=161 (A+=118@0.831) | Acc=0.7766 MCC=0.5492 Prec=0.7826 AUC=0.8828 ExpR=2.697
+  2022: n=435 taken=200 (A+=128@0.812) | Acc=0.7540 MCC=0.5038 Prec=0.7150 AUC=0.8595 ExpR=1.994
+  2023: n=412 taken=180 (A+=110@0.855) | Acc=0.7573 MCC=0.5131 Prec=0.7667 AUC=0.8545 ExpR=2.062

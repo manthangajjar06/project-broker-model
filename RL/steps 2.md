@@ -89,16 +89,18 @@ Long-term: machine proposes the Job 2 entry so hybrid clicks shrink over time.
 
 **Verified when:** buffer / hybrid rules are written in Plan 2 wording; a later candle cannot change the entry/stop decided at the clock; labels still auto from path after prices are set.
 
+*Addendum (Diagnostic & model stack):* Start with a pre-2024 diagnostic on `no_fill` and `slight_breach` misses before choosing A5a / A5b / A5c. For ML entry/stop selection (A5c), prefer a **LightGBM + CatBoost** ensemble performing **Candidate EV Ranking** across 3–5 discrete rule-valid `(entry, stop)` candidates rather than raw price-offset regression.
+
 ---
 
 ## Step A5.5. Per-trade upside model ("how much will it go") *(added)*
 
-Separate LightGBM model predicting per-stock, per-trade upside beyond entry / base target `T1`. Does **not** modify or merge into completed Job 1 V2 (`RL/Model/job 1/v2`).
+Separate **LightGBM + CatBoost** ensemble predicting per-stock, per-trade upside beyond entry / base target `T1`. Does **not** modify or merge into completed Job 1 V2 (`RL/Model/job 1/v2`).
 
 - **Same approach as V2:** 100-stock `RL/data` + cross-sectional breadth features at `return_close`, scale-free ratios, strict walk-forward pre-2024 OOF, 2024+ held out with zero retuning.
 - **Sequential synchronization:**
-  - Conditioned on exact `(entry, stop)` from locked `entry.py` (or Step A5 if enabled) and Job 1 V2 `p_joint`.
-  - Labels computed **strictly before `stop` is hit** (post-stop rallies excluded): chained continuation `P(hit T_k before stop | hit T_{k-1})` and/or pre-stop MFE quantiles (`q25`, `q50`, `q75` in R/ATR).
+  - Conditioned on exact `(entry, stop)` from locked `entry.py` (or Step A5 Candidate EV Ranking) and Job 1 V2 `p_joint`.
+  - Labels computed **strictly before `stop` is hit** (post-stop rallies excluded): multi-target pre-stop survival curve via chained continuation `P(hit T_k before stop | hit T_{k-1})` and/or pre-stop MFE quantiles (`q25`, `q50`, `q75` in R/ATR).
   - Single Decision / EV layer aligns `(entry, stop)`, Job 1 V2 bounce %, and Step A5.5 upside into one exit plan (optimal target or staged exit: protect `T1` / breakeven stop + runner to `T2`).
 
 **Verified when:**
@@ -115,6 +117,8 @@ Separate LightGBM model predicting per-stock, per-trade upside beyond entry / ba
 Take when `p ≥` frozen cutoff, **or** feed probability into Plan 1 MaskablePPO. Run Step 16-style test walk on 2024+ with memory / weights frozen at end of 2023.
 
 **Verified when:** published test report has one row per test year for the high-confidence subset; frozen artifacts contain no test-year training labels.
+
+*Addendum (Live bar-by-bar exit upgrade):* When connecting to Plan 1 MaskablePPO in A6, pass Job 1 V2 `p_joint` + Step A5.5 upside outputs as state inputs so RL manages live post-entry actions (hold / SL to breakeven / partial TP / exit) without overfitting raw candles. Keep Jev / Laya strictly for optional A7.
 
 ---
 
