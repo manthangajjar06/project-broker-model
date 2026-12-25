@@ -72,6 +72,23 @@ def _handle(message: dict) -> dict:
             "rows": rows,
         }
 
+    if cmd == "job2":
+        symbol = str(message.get("symbol") or "").strip()
+        if not symbol:
+            return {"ok": False, "error": "symbol is required"}
+        source = str(message.get("source") or "auto").strip()
+        from Model.job2_score import has_testing_v2_scores, job2_scores_for_symbol
+
+        resolved, rows = job2_scores_for_symbol(symbol, source=source)
+        return {
+            "ok": True,
+            "symbol": symbol.upper(),
+            "source": resolved,
+            "has_testing_v2": has_testing_v2_scores(),
+            "count": len(rows),
+            "rows": rows,
+        }
+
     if cmd == "save":
         force_label = message.get("force_label")
         saved = manual_label.save_manual_label(

@@ -4,6 +4,7 @@ import { findZones, modelFromText } from '../model/zones.js'
 import { reviewLevelFrom } from '../data/outcomes'
 import { createPriceChart, restoreChartInteraction } from './createPriceChart'
 import { FootprintPrimitive } from './footprintPrimitive'
+import { Job2OverlayPrimitive } from './job2OverlayPrimitive'
 import { LongPositionPrimitive } from './longPositionPrimitive'
 import {
   LEFT_PAD,
@@ -77,6 +78,7 @@ export default function ChartStage({
   seriesKey,
   reviewRow,
   labelLevel,
+  job2Overlay,
   onIndexChange,
   onLabelPricesChange,
 }) {
@@ -112,12 +114,15 @@ export default function ChartStage({
     const zones = new ZonePrimitive()
     const footprint = new FootprintPrimitive()
     const longPosition = new LongPositionPrimitive()
+    const job2 = new Job2OverlayPrimitive()
     api.candles.attachPrimitive(zones)
     api.candles.attachPrimitive(footprint)
     api.candles.attachPrimitive(longPosition)
+    api.candles.attachPrimitive(job2)
     api.zones = zones
     api.footprint = footprint
     api.longPosition = longPosition
+    api.job2 = job2
 
     /** End a drag without changing zoom / autoScale. */
     function endDragSoft(event) {
@@ -384,6 +389,17 @@ export default function ChartStage({
     showLatest(api.chart, bars.length)
     api.candles.priceScale().applyOptions({ autoScale: true })
   }, [bars, symbol, reviewRow, labelLevel])
+
+  // Read-only Job 2 overlay sync (isolated so toggling never alters zoom or dragging).
+  useLayoutEffect(() => {
+    const api = apiRef.current
+    if (!api?.job2) return
+    if (job2Overlay && bars.length) {
+      api.job2.setOverlay(job2Overlay)
+    } else {
+      api.job2.clear()
+    }
+  }, [bars, job2Overlay])
 
   function jumpToLatest() {
     const api = apiRef.current

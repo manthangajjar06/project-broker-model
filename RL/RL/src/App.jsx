@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import modelText from './model/model.txt?raw'
 import ChartStage from './chart/ChartStage'
 import Footprint from './components/Footprint'
+import Job2Strip from './components/Job2Strip'
 import Legend from './components/Legend'
 import ManualLabel from './components/ManualLabel'
 import OutcomeReview from './components/OutcomeReview'
@@ -29,6 +30,10 @@ export default function App() {
   const [outcomeIndex, setOutcomeIndex] = useState(0)
   const [reviewMode, setReviewMode] = useState(false)
   const [labelMode, setLabelMode] = useState(true)
+  const [showJob2, setShowJob2] = useState(true)
+  const [job2Source, setJob2Source] = useState('auto')
+  const [hasTestingV2, setHasTestingV2] = useState(false)
+  const [blindMode, setBlindMode] = useState(false)
   const [labelIndex, setLabelIndex] = useState(0)
   const [prices, setPrices] = useState({ entry: '', stop: '', target: '' })
   const [reviewedRows, setReviewedRows] = useState([])
@@ -118,15 +123,18 @@ export default function App() {
       return undefined
     }
     const controller = new AbortController()
-    loadReviewed(selected.symbol, controller.signal)
-      .then((rows) => setReviewedRows(rows))
+    loadReviewed(selected.symbol, controller.signal, job2Source)
+      .then((rows) => {
+        setHasTestingV2(rows.hasTestingV2 === true)
+        setReviewedRows(rows)
+      })
       .catch((reason) => {
         if (reason?.name === 'AbortError') return
         console.warn(reason)
         setReviewedRows([])
       })
     return () => controller.abort()
-  }, [selected?.symbol, labelMode])
+  }, [selected?.symbol, labelMode, job2Source])
 
   const reviewedMap = useMemo(() => reviewedMapFromRows(reviewedRows), [reviewedRows])
 
@@ -195,6 +203,10 @@ export default function App() {
     ? symbolOutcomes[outcomeIndex]
     : null
   const labelZone = labelMode && labelZones.length ? labelZones[labelIndex] : null
+  const currentReviewed = labelZone
+    ? reviewedMap.get(reviewKey(selected?.symbol, labelZone.zone_start, labelZone.zone_end))
+    : null
+  const currentJob2 = currentReviewed?.job2 ?? null
   const labelLevel = (() => {
     if (!labelZone) return null
     const lastBar = Math.max(bars.length - 1, 0)
@@ -210,10 +222,11 @@ export default function App() {
     const touchEnd = Number.isFinite(labelZone.to) ? Math.min(labelZone.to, lastBar) : pathEnd
     // Extra bars before leg-in so the impulse into the zone stays visible.
     const LEG_IN_LOOKBACK = 18
+    const boxTo = blindMode ? decision : Math.max(pathEnd, touchEnd)
     return {
       // Behind the zone (leg-in + lookback) AND forward into the path.
       from: Math.max(0, zoneStart - LEG_IN_LOOKBACK),
-      to: Math.max(pathEnd, touchEnd),
+      to: boxTo,
       // Camera / crosshair stay on the decision candle, not the left edge.
       focus: decision,
       // UOC = base candle (leg-in + 1). Marker sits under its low.
@@ -225,6 +238,34 @@ export default function App() {
       target: Number(prices.target),
     }
   })()
+
+  // Blind Labeling Mode (Fix 7): strictly hide bars > zone_end so future wicks cannot bias new labels.
+  const chartBars = useMemo(() => {
+    if (blindMode && labelMode && labelLevel && Number.isFinite(labelLevel.focus)) {
+      return bars.slice(0, labelLevel.focus + 1)
+    }
+    return bars
+  }, [bars, blindMode, labelMode, labelLevel])
+
+  const chartSeriesKey = blindMode && labelMode && labelLevel && Number.isFinite(labelLevel.focus)
+    ? `${loadedFile}|blind:${labelLevel.focus}`
+    : loadedFile
+
+  const legendIndex = chartBars.length ? Math.min(activeIndex, chartBars.length - 1) : -1
+
+  const labelFrom = labelLevel?.from
+  const labelFocus = labelLevel?.focus
+  const labelTo = labelLevel?.to
+  const job2Overlay = useMemo(() => {
+    if (!labelMode || !showJob2 || !currentJob2) return null
+    if (!Number.isFinite(labelFrom) || !Number.isFinite(labelTo)) return null
+    return {
+      ...currentJob2,
+      from: labelFrom,
+      focus: labelFocus,
+      to: labelTo,
+    }
+  }, [labelMode, showJob2, currentJob2, labelFrom, labelFocus, labelTo])
 
   function chooseSymbol(item) {
     if (!item || item.file === selected?.file) return
@@ -272,6 +313,51 @@ export default function App() {
             Label zones
           </label>
 
+          <label className="outcome-toggle" title="Show read-only Job 2 / Testing Job 2 overlay on chart">
+            <input
+              type="checkbox"
+              checked={showJob2}
+              onChange={(event) => {
+                const on = event.target.checked
+                setShowJob2(on)
+                if (on && !labelMode) {
+                  setLabelMode(true)
+                  setReviewMode(false)
+                }
+              }}
+            />
+            Job 2 overlay
+          </label>
+
+          {showJob2 && labelMode && (
+            <select
+              className="j2-source-select"
+              value={job2Source}
+              onChange={(event) => setJob2Source(event.target.value)}
+              title="Switch between baseline Job 2 v1 and new Closed-Loop Testing Job 2"
+            >
+              <option value="auto">Auto ({hasTestingV2 ? 'Testing J2' : 'Job 2 v1'})</option>
+              <option value="testing_v2" disabled={!hasTestingV2}>
+                Testing Job 2 {hasTestingV2 ? '(V2)' : '(run Colab first)'}
+              </option>
+              <option value="v1">Job 2 v1 (baseline)</option>
+            </select>
+          )}
+
+          {labelMode && (
+            <label
+              className="outcome-toggle"
+              title="Blind Labeling Mode (Fix 7): hide all candles after zone_end so future wicks cannot influence manual Entry/SL"
+            >
+              <input
+                type="checkbox"
+                checked={blindMode}
+                onChange={(event) => setBlindMode(event.target.checked)}
+              />
+              Hide future bars
+            </label>
+          )}
+
           <label className="outcome-toggle">
             <input
               type="checkbox"
@@ -315,24 +401,31 @@ export default function App() {
                   const next = previous.filter(
                     (item) => reviewKey(item.symbol, item.zone_start, item.zone_end) !== key,
                   )
-                  next.push(
-                    prior?.p_bounce == null
-                      ? row
-                      : {
-                          ...row,
-                          p_bounce: prior.p_bounce,
-                          in_sample: prior.in_sample === true,
-                          score_note: prior.score_note || '',
-                        },
-                  )
+                  const merged = { ...row }
+                  if (prior?.p_bounce != null) {
+                    merged.p_bounce = prior.p_bounce
+                    merged.in_sample = prior.in_sample === true
+                    merged.score_note = prior.score_note || ''
+                  }
+                  if (prior?.job2 != null) {
+                    merged.job2 = prior.job2
+                  }
+                  next.push(merged)
                   return next
                 })
-                loadReviewed(row.symbol)
-                  .then((rows) => setReviewedRows(rows))
+                loadReviewed(row.symbol, undefined, job2Source)
+                  .then((rows) => {
+                    setHasTestingV2(rows.hasTestingV2 === true)
+                    setReviewedRows(rows)
+                  })
                   .catch(() => {})
               }}
             />
           </div>
+        )}
+
+        {labelMode && showJob2 && (
+          <Job2Strip job2={currentJob2} zone={labelZone} />
         )}
 
         {reviewMode && !labelMode && (
@@ -351,11 +444,12 @@ export default function App() {
 
       <main className="stage">
         <ChartStage
-          bars={bars}
+          bars={chartBars}
           symbol={loadedName}
-          seriesKey={loadedFile}
+          seriesKey={chartSeriesKey}
           reviewRow={reviewRow}
           labelLevel={labelLevel}
+          job2Overlay={job2Overlay}
           onIndexChange={setActiveIndex}
           onLabelPricesChange={(next) => {
             setPrices({
@@ -365,8 +459,8 @@ export default function App() {
             })
           }}
         />
-        <Legend bars={bars} index={activeIndex} compact={labelMode} />
-        {!labelMode && <Footprint bars={bars} index={activeIndex} />}
+        <Legend bars={chartBars} index={legendIndex} compact={labelMode} />
+        {!labelMode && <Footprint bars={chartBars} index={legendIndex} />}
         {!loading && !bars.length && !error && (
           <div className="empty">Choose a symbol to open its 2-hour chart.</div>
         )}

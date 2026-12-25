@@ -129,14 +129,18 @@ export function reviewedMapFromRows(rows) {
   return map
 }
 
-export async function loadReviewed(symbol, signal) {
+export async function loadReviewed(symbol, signal, job2Source = 'auto') {
   if (!symbol) return []
-  const response = await fetch(`/api/reviewed?symbol=${encodeURIComponent(symbol)}`, { signal })
+  const qs = `symbol=${encodeURIComponent(symbol)}&job2=${encodeURIComponent(job2Source || 'auto')}`
+  const response = await fetch(`/api/reviewed?${qs}`, { signal })
   const body = await response.json().catch(() => ({ ok: false, error: 'Bad response' }))
   if (!response.ok || !body.ok) {
     throw new Error(body.error || `Could not load reviewed rows (${response.status})`)
   }
-  return Array.isArray(body.rows) ? body.rows : []
+  const rows = Array.isArray(body.rows) ? body.rows : []
+  rows.job2Source = body.job2_source || 'v1'
+  rows.hasTestingV2 = body.has_testing_v2 === true
+  return rows
 }
 
 export async function saveManualLabel(payload) {

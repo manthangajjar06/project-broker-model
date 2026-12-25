@@ -22,6 +22,7 @@ function labelWorkerCodeStamp() {
   const files = [
     'Model/label_worker.py',
     'Model/bounce_score.py',
+    'Model/job2_score.py',
     'Model/bounce_features.py',
     'Model/manual_label.py',
     'Model/dataset_io.py',
@@ -394,11 +395,57 @@ function attachDataApi(middlewares) {
         } catch {
           // The saved label still loads if the bounce model cannot be scored.
         }
-        sendJson(res, 200, { ok: true, symbol: symbol.toUpperCase(), count: rows.length, rows })
+        const job2SourceReq = (query.get('job2') || 'auto').trim()
+        let job2SourceResolved = 'v1'
+        let hasTestingV2 = false
+        try {
+          const job2 = await callLabelWorker({ cmd: 'job2', symbol, source: job2SourceReq })
+          if (job2?.ok && Array.isArray(job2.rows)) {
+            job2SourceResolved = job2.source || 'v1'
+            hasTestingV2 = job2.has_testing_v2 === true
+            const byZone = new Map(
+              job2.rows.map((row) => [`${row.zone_start}|${row.zone_end}`, row]),
+            )
+            for (const row of rows) {
+              const j2Row = byZone.get(`${row.zone_start}|${row.zone_end}`)
+              if (j2Row) row.job2 = j2Row
+            }
+          }
+        } catch {
+          // The saved label still loads if Job 2 scores are unavailable.
+        }
+        sendJson(res, 200, {
+          ok: true,
+          symbol: symbol.toUpperCase(),
+          count: rows.length,
+          job2_source: job2SourceResolved,
+          has_testing_v2: hasTestingV2,
+          rows,
+        })
       } catch (error) {
         sendJson(res, 500, {
           ok: false,
           error: error instanceof Error ? error.message : 'Could not read reviewed rows',
+        })
+      }
+      return
+    }
+
+    if (url === '/api/job2' && req.method === 'GET') {
+      try {
+        const query = new URL(req.url, 'http://localhost').searchParams
+        const symbol = (query.get('symbol') || '').trim()
+        const source = (query.get('source') || 'auto').trim()
+        if (!symbol) {
+          sendJson(res, 400, { ok: false, error: 'symbol is required' })
+          return
+        }
+        const payload = await callLabelWorker({ cmd: 'job2', symbol, source })
+        sendJson(res, payload?.ok ? 200 : 500, payload)
+      } catch (error) {
+        sendJson(res, 500, {
+          ok: false,
+          error: error instanceof Error ? error.message : 'Could not read Job 2 scores',
         })
       }
       return

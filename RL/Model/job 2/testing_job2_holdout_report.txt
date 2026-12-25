@@ -1,0 +1,74 @@
+================================================================================
+TESTING 2.0 JOB 2 (RUN #6) — LOCKED UNSEEN HOLDOUT REPORT (2024-2026)
+ZERO RETUNING | PURGED <=2023-12-31 | ALL-WEATHER STRUCT GUARDRAIL | MECHANICAL EXIT V4
+================================================================================
+
+=== RUN #6 GATE SUMMARY (2024-2026 UNSEEN HOLDOUT | Stage-2=struct_clearance | Exact Honest N_trials = 15) ===
+  [GATE 1] Gate 0 Anti-Leakage & Purity (8/8) : Verified pre-training by test_v2_leakage.py
+  [PASS] Gate 2 Stage-1 Guardrail & RELIANCE  : YouWon->Lost=6.3% (<10%), Fill=74.5% (>=70%), RELIANCE=5/5
+  [PASS] Gate 3 Inner-CV CQR q85 in [82, 88]% : CQR=87.1% (Raw=80.3%)
+  [FAIL] Gate 4 Honest Live AUC>=0.55 & ECE<=.05: Active(struct_clearance) AUC=0.5427 (d=+0.0229), ML AUC=0.4617, ECE=0.0261 (P_RW AUC=0.5000)
+  [FAIL] Gate 5 P4_SWING_SAFE STD+A+   (25bps): Grn=75.7% (>=74%), Mean=+0.112R (>=.12R), PF=1.45 (>=1.5), n=185 (>=80) | 0.10R=+0.050R
+  [FAIL] Gate 6 P4_SWING_SAFE A+       (25bps): Grn=77.8% (>=78%), Mean=+0.097R (>=.16R & >=STD), PF=1.41 (>=1.65), n=90
+  [FAIL] Gate 7 P3_SWING_RUNNER        (25bps): Mean=+0.092R (>=.20R), PF=1.17 (>=1.50), Grn=47.0%, n=185 | 0.10R=+0.040R
+  [PASS] Gate 8 True Zone Alpha vs Rand Stock : P4 dNetR=+0.186R | P3 dNetR=+0.175R (target > +0.020R)
+  [FAIL] Gate 9 Honest DSR >= 0.85 (full N)   : P4_STD=0.612 | P4_A+=0.325 | P3_RUN=0.230
+
+=== PART A: STAGE 1 A5-R LOCKED GUARDRAIL (2024-2026, zones=1330) ===
+  Bad-Entry Skip : pos=59/1330 | AUC=0.8431 | PR-AUC=0.3218 | cut=0.2000 | flagged=13 (Prec=61.5%, Rec=13.6%)
+  Sweep-Risk %   : n=441 base=0.506 | AUC=0.6282
+  Sweep Coverage : Raw q75/85/90=73.5%/80.3%/84.6% -> Inner-CV CQR=77.6%/87.1%/91.6%
+  Manual (ref, incl. hindsight): fill= 93.3% | win= 42.7% | NetExpR(fill)=+0.855
+  Fixed Causal (uoc_hi,0.70ATR): fill= 74.5% | win= 42.4% | NetExpR(fill)=-0.125 | SH=23.1% | YouWon->Lost= 6.3%
+  Best Struct Adaptive (0-ML)  : fill= 74.5% | win= 42.6% | NetExpR(fill)=-0.124 | SH=22.9% | YouWon->Lost= 6.3%
+  Best ML Live-EV              : fill= 72.5% | win= 40.5% | NetExpR(fill)=-0.134 | SH=24.0% | YouWon->Lost= 6.3%
+  A5-R LOCKED WINNER           : fill= 74.5% | win= 42.6% | NetExpR(fill)=-0.124 | SH=22.9% | YouWon->Lost= 6.3%
+  Locked Policy                : {'policy_type': 'struct_adaptive', 'base_k': 0.65, 'vol_slope': 0.25, 'wick_cut': 99.0, 'allow_scale': False}
+  Label Hindsight Audit (ref)  : n=490 | depth_r>0.90=32.2% | <=0.05INR=4.3%
+
+=== PART B: MODE L1 POST-CLOSE SWING (rows=947, open=711, swing_p4_filled=711) ===
+  Frozen Swing P4 Geometry : {'sl_datr_k': 2.5, 'lock_r': 0.5, 'trail_r': 0.75, 'cap_r': 3.0} | P3 Runner: {'sl_datr_k': 2.0, 'tp_r': 1.5} | Regime Gate: {'use_macro_gate': False, 'max_chase_r': 0.65}
+  Swing P4 Win Head (n= 711): AUC=0.5427 | Brier=0.2140 | ECE=0.0261 | P_RW AUC=0.5000 (std=0.0e+00, actual=68.9% vs P_RW=66.7%)
+  Swing Runner Head (n= 711): AUC=0.5031 | ECE=0.0345 | P_RW AUC=0.5000 (std=0.0e+00, actual=45.3% vs P_RW=40.0%)
+  Swing EV Reg Head (n= 711): Spearman rho=-0.0331
+  Legacy Plan T1    (n= 711): AUC=0.7265 | P_RW AUC=0.7430 (LL=0.5988)
+
+  --- Dual Customer Risk Profiles (25 bps Realistic | 0.10R Stress | VolxConv Sized | Max-8 Concurrent) ---
+  P4_SWING STD+A+A++ Eq1R (25bps, n=185): Tot= +20.6R Mean=+0.112R Grn= 75.7% PF=1.45 DD= 4.5R Shp=+0.15 DSR=0.612
+  P4_SWING STD+A+A++ Eq1R (0.10R, n=185): Tot=  +9.2R Mean=+0.050R Grn= 74.6% PF=1.19 DD= 6.6R
+  P4_SWING STD+A+A++ SIZD (25bps, n=185): Tot= +16.6R Mean=+0.090R Grn= 75.7% PF=1.47 DD= 4.0R Shp=+0.15 (mode=discrete)
+  P4_SWING STD+A+A++ MAX8 (25bps, n=184): Tot= +20.5R Mean=+0.111R Grn= 75.5% PF=1.45 DD= 4.5R Peak=8 (uncapped=9)
+  P4_SWING A+ & A++  Eq1R (25bps, n= 90): Tot=  +8.7R Mean=+0.097R Grn= 77.8% PF=1.41 DD= 3.1R Shp=+0.14 DSR=0.325
+  P4_SWING A+ & A++  MAX8 (25bps, n= 90): Tot=  +8.7R Mean=+0.097R Grn= 77.8% PF=1.41 DD= 3.1R Peak=6
+  P4_SWING A++ Prime Eq1R (25bps, n=  0): Tot=  +0.0R Mean=+0.000R Grn=  0.0% (merged_into_A+=True)
+  P3_RUNNER STD+A+A++Eq1R (25bps, n=185): Tot= +17.1R Mean=+0.092R Grn= 47.0% PF=1.17 DD=16.4R Shp=+0.08 DSR=0.230
+  P3_RUNNER STD+A+A++Eq1R (0.10R, n=185): Tot=  +7.3R Mean=+0.040R Grn= 46.5% PF=1.07
+  P3_RUNNER STD+A+A++MAX8 (25bps, n=180): Tot= +19.8R Mean=+0.110R Grn= 47.8% PF=1.21 DD=14.7R Peak=8 (uncapped=10)
+
+  --- Same-Day Random NIFTY-100 Stock Benchmark (5x Matched-Date Draws, 25 bps) ---
+  P4_SWING_SAFE   : Zone=+0.112R (75.7%) vs RandStock=-0.074R (63.3%, PF=0.80) -> Excess Alpha=+0.186R (+12.4% grn)
+  P3_SWING_RUNNER : Zone=+0.092R (47.0%) vs RandStock=-0.083R (40.6%, PF=0.87) -> Excess Alpha=+0.175R (+6.4% grn)
+
+  --- Year-by-Year Holdout Stability (Frozen Regime Gate, STD+A+A++, 25 bps) ---
+  2024: P4_SAFE (n= 84)=+0.125R (Grn=76.2%, PF=1.50) | P3_RUN (n= 84)=+0.140R (Grn=47.6%, PF=1.26)
+  2025: P4_SAFE (n= 58)=+0.090R (Grn=74.1%, PF=1.35) | P3_RUN (n= 58)=+0.059R (Grn=46.5%, PF=1.11)
+  2026: P4_SAFE (n= 43)=+0.115R (Grn=76.7%, PF=1.47) | P3_RUN (n= 43)=+0.044R (Grn=46.5%, PF=1.08)
+
+=== PART C: MODE RL HONEST PRE-TOUCH RESTING LIMIT (100% of Fills incl. same_bar==1 & bad_entry) ===
+  Total zones=1330 | Same-bar instant stops=6 | bad_entry fills=55
+  Mode RL ALL Fills     (25bps, n=1200): Mean=-0.012R | Grn= 68.1% | PF=0.96 | 0.10R=-0.072R
+  Mode RL Struct-Filter (25bps, n=523): Mean=-0.003R | Grn= 69.2% | PF=0.99 | 0.10R=-0.064R
+  Mode RL Struct Max-8  (25bps, n=372): Mean=+0.002R | Grn= 69.3% | PF=1.00 | DD=27.3R | Peak=8
+
+=== PART D: EXIT ENGINE V3 PURE POST-TOUCH SURVIVAL (j >= fill_idx+1 | Mono=100.0% | Default=P4_SWING_SAFE) ===
+  live_hit_050_sw AUC=0.5000 | hit_100|0.5R AUC=0.5000 | hit_150|0.5R AUC=0.5000
+  hit_200|1.0R AUC=0.5000 | live_rev|0.5R AUC=0.5000 | Live MFE q50 rho=-0.0587
+  Live MFE Coverage : Raw q25/50/75=33.9%/53.0%/74.7% -> Inner-CV CQR=27.8%/51.9%/77.6%
+
+=== PART E: 5 RELIANCE SCREENSHOT AUDIT (Locked Stage-1 Guardrail Check) ===
+  2018-07-12 [Causal rule (2018 train yr)] | low=489.60, aATR=10.15 | Man E=490.20 SL=484.18 | A5-R (uoc_high, k=0.70, cap=leg_out) E=491.40 SL=482.50 T_safe=502.80 T_run=513.51 -> WIN (+1.18R, filled)
+  2019-01-21 [OOF (strictly out-of-sample)] | low=557.50, aATR=6.79 | Man E=562.43 SL=557.14 | A5-R (uoc_high, k=0.70, cap=pct_2_5) E=561.20 SL=552.75 T_safe=575.23 T_run=586.45 -> EXPIRED/NO_FILL (avoided zombie!) (+0.00R, expired_near_miss_exhaustion)
+  2020-08-04 [OOF (strictly out-of-sample)] | low=953.60, aATR=11.15 | Man E=957.03 SL=949.13 | A5-R (uoc_high, k=0.70, cap=pct_2_5) E=958.00 SL=945.80 T_safe=981.95 T_run=1019.02 -> WIN (+1.86R, filled)
+  2021-02-11 [OOF (strictly out-of-sample)] | low=940.00, aATR=11.58 | Man E=944.38 SL=939.63 | A5-R (uoc_high, k=0.70, cap=leg_out) E=945.80 SL=931.90 T_safe=967.60 T_run=988.36 -> WIN (+1.47R, filled)
+  2021-08-26 [OOF (strictly out-of-sample)] | low=1047.60, aATR=14.49 | Man E=1050.99 SL=1039.40 | A5-R (uoc_high, k=0.70, cap=leg_out) E=1051.40 SL=1037.46 T_safe=1068.00 T_run=1098.71 -> WIN (+1.09R, filled)
+  Summary: 4W + 1 Avoided + 0L -> PASS
