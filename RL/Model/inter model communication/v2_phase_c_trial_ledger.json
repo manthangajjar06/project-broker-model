@@ -1,0 +1,216 @@
+{
+  "max_trials_budget": 35,
+  "strict": true,
+  "count": 18,
+  "budget_exceeded": false,
+  "trials": [
+    {
+      "trial_id": 1,
+      "name": "ref_run6_p4_max8",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:22.108934+00:00",
+      "metrics": {
+        "exp25": 0.12849680543194825,
+        "tot25": 76.07010881571335,
+        "pf": 1.473,
+        "beats": 0
+      }
+    },
+    {
+      "trial_id": 2,
+      "name": "p4_sc_sector_cap",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:22.463869+00:00",
+      "metrics": {
+        "exp25": 0.15839187691899315,
+        "tot25": 78.24558719798262,
+        "pf": 1.617,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 3,
+      "name": "p4_sc_htf_sec_clean",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:22.764831+00:00",
+      "metrics": {
+        "exp25": 0.1924148812542623,
+        "tot25": 68.11486796400885,
+        "pf": 1.802,
+        "beats": 0
+      }
+    },
+    {
+      "trial_id": 4,
+      "name": "p4_sc_blend_q25",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:23.078866+00:00",
+      "metrics": {
+        "exp25": 0.18127032077472527,
+        "tot25": 70.87669542291758,
+        "pf": 1.737,
+        "beats": 0
+      }
+    },
+    {
+      "trial_id": 5,
+      "name": "p4_dec25_sc_sec",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:23.416507+00:00",
+      "metrics": {
+        "exp25": 0.20836427068669314,
+        "tot25": 102.93194971922641,
+        "pf": 1.648,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 6,
+      "name": "p4_dec25_sc_q25",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:23.734503+00:00",
+      "metrics": {
+        "exp25": 0.2407384159435178,
+        "tot25": 94.12872063391546,
+        "pf": 1.796,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 7,
+      "name": "p3_20_run_act_q45",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:24.178507+00:00",
+      "metrics": {
+        "exp25": 0.23627263950924157,
+        "tot25": 160.19284958726578,
+        "pf": 1.493,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 8,
+      "name": "p3_20_sc_sec",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:24.533775+00:00",
+      "metrics": {
+        "exp25": 0.25530403499355825,
+        "tot25": 126.12019328681778,
+        "pf": 1.536,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 9,
+      "name": "p3_25_sc_sec",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:24.888878+00:00",
+      "metrics": {
+        "exp25": 0.283225872603473,
+        "tot25": 139.91358106611565,
+        "pf": 1.666,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 10,
+      "name": "p3_25_sc_run_q25",
+      "phase": "PhaseB",
+      "timestamp_utc": "2026-12-30T01:02:25.195884+00:00",
+      "metrics": {
+        "exp25": 0.31566262492036995,
+        "tot25": 123.42408634386464,
+        "pf": 1.772,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 11,
+      "name": "pc_ref_run6_p4_max8",
+      "phase": "PhaseC_Ensemble",
+      "timestamp_utc": "2026-12-30T04:18:31.322493+00:00",
+      "metrics": {
+        "exp25": 0.12849680543194825,
+        "tot25": 76.07010881571335,
+        "beats": 0
+      }
+    },
+    {
+      "trial_id": 12,
+      "name": "pc_pc_p4_dec25_sc_q25",
+      "phase": "PhaseC_Ensemble",
+      "timestamp_utc": "2026-12-30T04:18:31.682953+00:00",
+      "metrics": {
+        "exp25": 0.22571870976258973,
+        "tot25": 88.48173422693517,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 13,
+      "name": "pc_pc_p3_25_sc_q25",
+      "phase": "PhaseC_Ensemble",
+      "timestamp_utc": "2026-12-30T04:18:32.038431+00:00",
+      "metrics": {
+        "exp25": 0.30200677381268926,
+        "tot25": 116.57461469169806,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 14,
+      "name": "pc_pc_p3_25_act_q50",
+      "phase": "PhaseC_Ensemble",
+      "timestamp_utc": "2026-12-30T04:18:32.519323+00:00",
+      "metrics": {
+        "exp25": 0.3485153455210486,
+        "tot25": 217.47357560513436,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 15,
+      "name": "pc_pc_p3_20_sc_q20",
+      "phase": "PhaseC_Ensemble",
+      "timestamp_utc": "2026-12-30T04:18:32.869393+00:00",
+      "metrics": {
+        "exp25": 0.3038812614374544,
+        "tot25": 122.76802962073158,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 16,
+      "name": "bandit_k4_lam_0.5",
+      "phase": "PhaseC_Bandit",
+      "timestamp_utc": "2026-12-30T04:22:00.344696+00:00",
+      "metrics": {
+        "exp25": 0.21675408993321413,
+        "exp10": 0.16574832487658572,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 17,
+      "name": "bandit_k4_lam_1.0",
+      "phase": "PhaseC_Bandit",
+      "timestamp_utc": "2026-12-30T04:22:15.082514+00:00",
+      "metrics": {
+        "exp25": 0.22360518828821083,
+        "exp10": 0.16993812859011231,
+        "beats": 9
+      }
+    },
+    {
+      "trial_id": 18,
+      "name": "bandit_k4_lam_1.5",
+      "phase": "PhaseC_Bandit",
+      "timestamp_utc": "2026-12-30T04:22:30.030736+00:00",
+      "metrics": {
+        "exp25": 0.21565458267214202,
+        "exp10": 0.1588952106785457,
+        "beats": 9
+      }
+    }
+  ]
+}

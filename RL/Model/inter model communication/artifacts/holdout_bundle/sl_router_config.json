@@ -1,0 +1,9 @@
+{
+  "router_name": "fixed_wide",
+  "params": {},
+  "sl_tiers": {
+    "TIGHT": "datr_15",
+    "MEDIUM": "datr_20",
+    "WIDE": "baseline_25_datr"
+  }
+}

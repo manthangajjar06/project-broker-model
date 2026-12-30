@@ -1,0 +1,138 @@
+======================================================================================================================
+STEP 1: 2019-2023 OOF ADAPTIVE SL & ENTRY MODE DIAGNOSTIC REPORT
+======================================================================================================================
+Scope: Strictly pre-2024 OOF (return_year in 2019..2023). ZERO holdout files read.
+Data dir: C:\Users\HP\Desktop\Project Broker Model\RL\data
+Joined pre-2024 OOF rows: 1682 (Cohort A STD+A+: 365, Cohort B actionable: 1084)
+Note: 9 Cohort B rows (decided_year=2018, return_year=2019) have no matching row in a5r_oof_scores.csv;
+      Cohort A has 0 missing a5r rows (100% matched). Missing sweep features fall back defensively inside compute_bounded_sl_price.
+
+1. MANDATORY BASELINE PARITY ASSERTION (Job 2 Run #6 STD+A+, uoc_high, Mode L1 P4_SWING_SAFE, baseline_25_datr)
+----------------------------------------------------------------------------------------------------------------------
+  STATUS                 : PASS
+  n                      : 365 (expected 365)
+  mean_net_r_25bps       : +0.170000R (expected +0.170R, |diff|=0.000000R)
+  mean_net_r_010r        : +0.108100R (ref +0.108R)
+  total_r_25bps          : +62.06R (ref +62.05R)
+  green_pct              : 75.890% (expected 75.9%, |diff|=0.010%)
+  pf_25bps               : 1.6790 (expected 1.68, |diff|=0.0010)
+  max_dd_r_25bps         : 6.51R (ref 6.50R)
+  median_sl_pct          : 6.709% (ref 7.18%)
+  pos_years              : 5/5 (expected 5/5)
+  max |diff| vs P4 R col : 2.22e-16
+  max |diff| vs P4 stop  : 1.82e-12
+  max |diff| vs P3 R col : 2.22e-16 (matched P3 default stop: sl_datr_k=2.0, zone_low_datr=1.5)
+  max |diff| vs P3 stop  : 9.09e-13 (note: datr_20 uses zone_low_datr=1.25; baseline_25_datr uses sl_datr_k=2.5)
+
+2A. COHORT A — STD+A+ (cb_taken==1, uoc_high, P4_SWING_SAFE)
+------------------------------------------------------------
+SL Candidate         Tier        n    SL%   Grn%    Exp25    Exp10   Tot25  PF25  PF10  DD25   Avg%   PY C8_n  C8_E25  C8_T25 C8_PF C8_DD
+baseline_25_datr     WIDE      365   6.71   75.9   +0.170   +0.108  +62.06  1.68  1.41  6.51  +1.38  5/5  343  +0.169  +57.88  1.68 10.66
+a5r_stop             TIGHT     361   1.57   58.2   -0.156   -0.064  -56.24  0.64  0.83 64.69  -0.24  0/5  361  -0.156  -56.24  0.64 62.38
+cqr_q85_floor        TIGHT     361   1.57   58.5   -0.149   -0.060  -53.87  0.65  0.84 62.33  -0.24  0/5  361  -0.149  -53.87  0.65 60.00
+touch_low_05atr      TIGHT     361   1.65   60.7   -0.127   -0.057  -45.73  0.68  0.85 55.77  -0.22  0/5  361  -0.127  -45.73  0.68 51.85
+datr_15              TIGHT     365   4.06   70.7   +0.042   +0.004  +15.22  1.13  1.01 13.53  +0.25  3/5  365  +0.042  +15.22  1.13 13.55
+datr_20              MEDIUM    365   5.37   72.9   +0.087   +0.034  +31.63  1.30  1.11  7.90  +0.67  3/5  363  +0.089  +32.50  1.31 12.25
+adaptive_vol_react   ADAPTIVE  365   5.28   72.6   +0.091   +0.040  +33.40  1.31  1.13  7.99  +0.74  4/5  363  +0.094  +34.28  1.32 10.97
+
+2A-YR. COHORT A — Year-by-Year Breakdown (2019..2023)
+-----------------------------------------------------
+SL Candidate         2019 (n/TotR/ExpR) 2020 (n/TotR/ExpR) 2021 (n/TotR/ExpR) 2022 (n/TotR/ExpR) 2023 (n/TotR/ExpR)
+baseline_25_datr      62/ +4.08/+0.066  53/ +0.26/+0.005  86/+26.10/+0.303  79/ +9.07/+0.115  85/+22.55/+0.265
+a5r_stop              62/ -3.42/-0.055  52/ -7.34/-0.141  85/-20.76/-0.244  78/-10.49/-0.135  84/-14.23/-0.169
+cqr_q85_floor         62/ -3.42/-0.055  52/ -7.22/-0.139  85/-20.68/-0.243  78/-10.34/-0.133  84/-12.22/-0.145
+touch_low_05atr       62/ -0.28/-0.004  52/ -9.12/-0.175  85/-14.75/-0.173  78/ -8.09/-0.104  84/-13.49/-0.161
+datr_15               62/ -3.65/-0.059  53/ -3.89/-0.073  86/+10.54/+0.122  79/ +0.62/+0.008  85/+11.61/+0.137
+datr_20               62/ -0.52/-0.008  53/ -0.38/-0.007  86/+23.51/+0.273  79/ +2.77/+0.035  85/ +6.25/+0.073
+adaptive_vol_react    62/ +1.16/+0.019  53/ -0.23/-0.004  86/+23.84/+0.277  79/ +3.90/+0.049  85/ +4.73/+0.056
+
+Cohort A Fill/Block Diagnostics & Adaptive Tier Routing:
+  baseline_25_datr    : filled=365, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 0 | TIGHT=0, MEDIUM=0, WIDE=365
+  a5r_stop            : filled=361, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 4 | TIGHT=365, MEDIUM=0, WIDE=0
+  cqr_q85_floor       : filled=361, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 4 | TIGHT=365, MEDIUM=0, WIDE=0
+  touch_low_05atr     : filled=361, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 4 | TIGHT=365, MEDIUM=0, WIDE=0
+  datr_15             : filled=365, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 0 | TIGHT=365, MEDIUM=0, WIDE=0
+  datr_20             : filled=365, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 0 | TIGHT=0, MEDIUM=365, WIDE=0
+  adaptive_vol_react  : filled=365, blocked_close_le_stop= 0, gapped_below_stop= 0, gapped_above_lock= 0 | TIGHT=35, MEDIUM=315, WIDE=15
+
+2B. COHORT B — All Actionable Open Trades (uoc_high, P4_SWING_SAFE)
+-------------------------------------------------------------------
+SL Candidate         Tier        n    SL%   Grn%    Exp25    Exp10   Tot25  PF25  PF10  DD25   Avg%   PY C8_n  C8_E25  C8_T25 C8_PF C8_DD
+baseline_25_datr     WIDE     1083   7.13   73.5   +0.117   +0.054 +127.22  1.43  1.19  9.63  +1.05  5/5  633  +0.136  +86.24  1.51 18.96
+a5r_stop             TIGHT    1068   1.55   56.3   -0.202   -0.105 -215.21  0.56  0.74 224.04  -0.25  0/5 1068  -0.202 -215.21  0.56 218.09
+cqr_q85_floor        TIGHT    1068   1.55   56.5   -0.198   -0.103 -211.34  0.56  0.74 220.17  -0.25  0/5 1068  -0.198 -211.34  0.56 214.13
+touch_low_05atr      TIGHT    1069   1.61   58.1   -0.170   -0.100 -182.10  0.60  0.75 193.57  -0.25  0/5 1069  -0.170 -182.10  0.60 183.78
+datr_15              TIGHT    1083   4.33   69.2   +0.005   -0.036   +5.20  1.01  0.90 28.39  +0.09  2/5 1013  +0.010  +10.08  1.03 32.53
+datr_20              MEDIUM   1083   5.71   70.7   +0.053   -0.001  +57.79  1.17  1.00 19.42  +0.48  4/5  823  +0.061  +50.16  1.20 27.92
+adaptive_vol_react   ADAPTIVE 1083   5.60   70.6   +0.051   -0.002  +55.81  1.17  0.99 17.90  +0.49  4/5  825  +0.060  +49.94  1.20 28.21
+
+2B-YR. COHORT B — Year-by-Year Breakdown (2019..2023)
+-----------------------------------------------------
+SL Candidate         2019 (n/TotR/ExpR) 2020 (n/TotR/ExpR) 2021 (n/TotR/ExpR) 2022 (n/TotR/ExpR) 2023 (n/TotR/ExpR)
+baseline_25_datr     249/ +4.29/+0.017 206/+18.23/+0.088 199/+37.42/+0.188 204/+18.32/+0.090 225/+48.96/+0.218
+a5r_stop             248/-36.26/-0.146 203/-50.53/-0.249 196/-42.22/-0.215 199/-33.23/-0.167 222/-52.99/-0.239
+cqr_q85_floor        248/-36.00/-0.145 203/-50.43/-0.248 196/-42.13/-0.215 199/-32.92/-0.166 222/-49.85/-0.225
+touch_low_05atr      248/-29.09/-0.117 203/-46.92/-0.231 196/-27.92/-0.142 200/-31.83/-0.159 222/-46.34/-0.209
+datr_15              249/-17.20/-0.069 206/ -9.78/-0.047 199/+13.56/+0.068 204/ -3.88/-0.019 225/+22.49/+0.100
+datr_20              249/ -3.60/-0.015 206/ +4.43/+0.021 199/+29.63/+0.149 204/ +2.40/+0.012 225/+24.94/+0.111
+adaptive_vol_react   249/ -4.97/-0.020 206/ +4.77/+0.023 199/+29.97/+0.151 204/ +4.01/+0.020 225/+22.04/+0.098
+
+2C. COHORT C — STD+A+ under P3_SWING_RUNNER (tp_r=1.50, uoc_high)
+-----------------------------------------------------------------
+SL Candidate         Tier        n    SL%   Grn%    Exp25    Exp10   Tot25  PF25  PF10  DD25   Avg%   PY C8_n  C8_E25  C8_T25 C8_PF C8_DD
+baseline_25_datr     WIDE      365   6.71   59.2   +0.366   +0.304 +133.72  1.92  1.72  7.53  +2.93  5/5  304  +0.362 +110.04  1.91 13.66
+a5r_stop             TIGHT     365   1.58   42.7   -0.142   -0.051  -51.95  0.80  0.92 67.58  -0.24  0/5  365  -0.142  -51.95  0.80 61.16
+cqr_q85_floor        TIGHT     365   1.58   43.0   -0.133   -0.044  -48.65  0.81  0.93 66.82  -0.24  0/5  365  -0.133  -48.65  0.81 57.87
+touch_low_05atr      TIGHT     365   1.66   43.0   -0.123   -0.053  -44.84  0.82  0.92 66.64  -0.24  1/5  365  -0.123  -44.84  0.82 51.57
+datr_15              TIGHT     365   4.06   49.3   +0.160   +0.123  +58.43  1.29  1.22 12.19  +0.86  4/5  358  +0.149  +53.45  1.27 17.00
+datr_20              MEDIUM    365   5.37   55.1   +0.308   +0.256 +112.51  1.67  1.53  9.73  +2.03  5/5  337  +0.310 +104.45  1.67 17.52
+adaptive_vol_react   ADAPTIVE  365   5.28   54.2   +0.287   +0.235 +104.72  1.61  1.48 10.06  +1.91  5/5  333  +0.317 +105.45  1.69 17.53
+
+2C-YR. COHORT C — Year-by-Year Breakdown (2019..2023)
+-----------------------------------------------------
+SL Candidate         2019 (n/TotR/ExpR) 2020 (n/TotR/ExpR) 2021 (n/TotR/ExpR) 2022 (n/TotR/ExpR) 2023 (n/TotR/ExpR)
+baseline_25_datr      62/+19.34/+0.312  53/ +9.99/+0.189  86/+42.31/+0.492  79/+11.46/+0.145  85/+50.62/+0.596
+a5r_stop              62/ -0.33/-0.005  53/ -5.12/-0.097  86/-16.78/-0.195  79/-14.37/-0.182  85/-15.34/-0.180
+cqr_q85_floor         62/ -0.33/-0.005  53/ -4.99/-0.094  86/-16.70/-0.194  79/-14.13/-0.179  85/-12.50/-0.147
+touch_low_05atr       62/ +0.35/+0.006  53/-10.41/-0.196  86/ -5.38/-0.062  79/-10.16/-0.129  85/-19.25/-0.226
+datr_15               62/ +7.09/+0.114  53/ +1.80/+0.034  86/+29.16/+0.339  79/ -1.35/-0.017  85/+21.73/+0.256
+datr_20               62/+10.22/+0.165  53/+13.16/+0.248  86/+47.37/+0.551  79/ +0.75/+0.009  85/+41.01/+0.482
+adaptive_vol_react    62/ +9.39/+0.151  53/+10.76/+0.203  86/+45.29/+0.527  79/ +1.04/+0.013  85/+38.23/+0.450
+
+3. HONEST ENTRY MODE RE-SIMULATION (uoc_high vs uoc_body_hi, MAX_AGE_BARS=600 + near-miss exhaustion)
+----------------------------------------------------------------------------------------------------------------------
+  Eligible pre-2024 zones: 2437 (a5r_pre2024=2437, dropped t_appr bar >= 2024-01-01: 0)
+  uoc_high    : plan_filled_pre2024=1741 (fill_rate=71.44%, post2024_excl= 0), clean_mode_l1=1124, std_ap= 379
+  uoc_body_hi : plan_filled_pre2024=1757 (fill_rate=72.10%, post2024_excl= 0), clean_mode_l1=1054, std_ap= 339
+
+Entry Mode   Cohort         SL Candidate          n    SL%   Grn%    Exp25    Exp10   Tot25  PF25  PF10  DD25   Avg%   PY C8_n  C8_E25  C8_T25 C8_PF C8_DD
+uoc_high     CLEAN_MODE_L1  baseline_25_datr   1124   7.07   73.2   +0.109   +0.045 +122.53  1.39  1.15  9.63  +1.01  5/5  643  +0.123  +78.95  1.45 21.46
+uoc_high     STD+A+         baseline_25_datr    379   6.70   75.2   +0.155   +0.093  +58.69  1.60  1.34  7.55  +1.29  5/5  356  +0.152  +54.19  1.59 11.72
+uoc_high     CLEAN_MODE_L1  datr_20            1124   5.66   70.1   +0.042   -0.013  +46.92  1.13  0.96 22.79  +0.41  4/5  845  +0.057  +48.47  1.19 30.22
+uoc_high     STD+A+         datr_20             379   5.36   72.0   +0.072   +0.019  +27.28  1.24  1.06  9.52  +0.58  3/5  377  +0.075  +28.16  1.25 13.33
+uoc_high     CLEAN_MODE_L1  datr_15            1124   4.31   68.9   -0.002   -0.042   -1.88  0.99  0.88 33.74  +0.07  2/5 1044  +0.006   +6.71  1.02 36.55
+uoc_high     STD+A+         datr_15             379   4.04   70.5   +0.036   -0.001  +13.78  1.12  1.00 15.69  +0.24  3/5  379  +0.036  +13.78  1.12 14.40
+uoc_body_hi  CLEAN_MODE_L1  baseline_25_datr   1054   7.04   71.8   +0.092   +0.029  +97.22  1.32  1.09 11.67  +0.89  4/5  651  +0.088  +57.22  1.30 28.25
+uoc_body_hi  STD+A+         baseline_25_datr    339   6.67   74.6   +0.135   +0.073  +45.89  1.51  1.26  9.16  +1.19  5/5  330  +0.125  +41.21  1.46 11.16
+uoc_body_hi  CLEAN_MODE_L1  datr_20            1054   5.63   69.2   +0.026   -0.028  +27.88  1.08  0.92 24.00  +0.33  3/5  812  +0.052  +42.41  1.17 35.55
+uoc_body_hi  STD+A+         datr_20             339   5.33   72.0   +0.065   +0.013  +22.04  1.22  1.04  9.21  +0.56  4/5  339  +0.065  +22.04  1.22 12.16
+uoc_body_hi  CLEAN_MODE_L1  datr_15            1054   4.25   68.9   -0.003   -0.043   -3.30  0.99  0.88 21.25  +0.06  2/5  989  +0.007   +7.03  1.02 47.71
+uoc_body_hi  STD+A+         datr_15             339   4.00   73.2   +0.071   +0.034  +24.20  1.25  1.12  9.36  +0.40  4/5  339  +0.071  +24.20  1.25 11.90
+
+3-YR. Entry Mode Re-Simulation — STD+A+ Year-by-Year (2019..2023)
+--------------------------------------------------------------------
+Mode / SL                        2019 (n/TotR/ExpR) 2020 (n/TotR/ExpR) 2021 (n/TotR/ExpR) 2022 (n/TotR/ExpR) 2023 (n/TotR/ExpR)
+uoc_high / baseline_25_datr       64/ +3.25/+0.051  55/ +0.72/+0.013  90/+25.24/+0.280  81/ +9.84/+0.121  89/+19.64/+0.221
+uoc_high / datr_20                64/ -1.35/-0.021  55/ -1.18/-0.021  90/+22.75/+0.253  81/ +3.76/+0.046  89/ +3.31/+0.037
+uoc_high / datr_15                64/ -3.25/-0.051  55/ -4.76/-0.087  90/+10.56/+0.117  81/ +1.26/+0.015  89/ +9.98/+0.112
+uoc_body_hi / baseline_25_datr    56/ +1.98/+0.035  52/ +4.26/+0.082  76/+16.30/+0.214  73/ +8.94/+0.122  82/+14.40/+0.176
+uoc_body_hi / datr_20             56/ -3.05/-0.054  52/ +3.29/+0.063  76/+17.19/+0.226  73/ +4.58/+0.063  82/ +0.04/+0.001
+uoc_body_hi / datr_15             56/ -1.80/-0.032  52/ +5.84/+0.112  76/+11.32/+0.149  73/ +3.28/+0.045  82/ +5.56/+0.068
+
+4. LOCKED RECOMMENDATIONS FOR STEPS 2 & 3
+----------------------------------------------------------------------------------------------------------------------
+  Recommended Entry Mode : uoc_high
+  Locked SL Tiers        : TIGHT=datr_15, MEDIUM=datr_20, WIDE=baseline_25_datr
+  Tight candidate rank   : datr_15 > touch_low_05atr > cqr_q85_floor > a5r_stop
+  Note: `baseline_25_datr` is always kept as WIDE so Job 2 Run #6 remains in the bounded action space.
+======================================================================================================================

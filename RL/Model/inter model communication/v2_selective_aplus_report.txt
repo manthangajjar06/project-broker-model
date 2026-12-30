@@ -1,0 +1,36 @@
+========================================================================================================
+V2 PHASE C — HONEST SELECTIVE A+ GATE (CROSS-VENN-ABERS + CONFORMAL FDR<=0.18 + ONLINE ACI)
+========================================================================================================
+Input OOF           : C:\Users\HP\Desktop\Project Broker Model\RL\Model\inter model communication\v2_phase_c_oof_scores.csv (Actionable n=1,815, STD+A+ n=628, strictly < 2024-01-01)
+VA Backend          : cross_venn_abers_isotonic
+Gate Rule           : (p0_rob >= 1 - alpha_t) & (score >= tau_FDR(alpha_t)) & (w_VA <= 0.08) & (E[R] >= +0.15R)
+ACI Parameters      : alpha_target=0.18, gamma=0.015, clip=[0.08, 0.25], strict resolve_time < entry_time
+
+1. REAL PRE-2024 OOF SELECTIVE A+ RESULTS (HONEST ABSTENTION WHEN AUC < 0.60)
+--------------------------------------------------------------------------------------------------------
+  Actionable P4 AUC=0.5442 (base=71.1%) | STD+A+ P4 AUC=0.5238 (base=73.1%)
+  Actionable P4 A+ Gate     : n_aplus=0/1815 (0.0% cov) | HONESTLY ABSTAINED (mean w_VA=0.0136)
+  STD+A+ (SC) P4 A+ Gate    : n_aplus=0/628 (0.0% cov) | HONESTLY ABSTAINED (mean w_VA=0.0157)
+
+2. EXACT BINORMAL ROC FEASIBILITY REFERENCE (COVERAGE @ 80% / 85% PRECISION)
+--------------------------------------------------------------------------------------------------------
+  AUC=0.54 | Base 71.1% (Act): 80%=  0.0%  85%=  0.0% | Base 75.9% (SC): 80%=  5.0%  85%=  0.0%
+  AUC=0.58 | Base 71.1% (Act): 80%=  5.2%  85%=  0.2% | Base 75.9% (SC): 80%= 22.4%  85%=  2.4%
+  AUC=0.60 | Base 71.1% (Act): 80%= 10.3%  85%=  1.3% | Base 75.9% (SC): 80%= 28.5%  85%=  6.3%
+  AUC=0.65 | Base 71.1% (Act): 80%= 22.6%  85%=  8.4% | Base 75.9% (SC): 80%= 38.7%  85%= 18.1%
+
+3. SYNTHETIC AUC=0.65 GATE MECHANISM VERIFICATION (ZERO REAL DATA TOUCHED)
+--------------------------------------------------------------------------------------------------------
+  n=1600, true_AUC=0.6348, selected=91 (5.7% cov), precision=81.32%, alpha_t range=[0.161, 0.221]
+
+4. PER-YEAR ACTIONABLE PRIOR-SHIFT LOG-ODDS TRACE (STRICTLY CAUSAL)
+--------------------------------------------------------------------------------------------------------
+  2016: pi_pool=0.7090 -> pi_worst=0.6740
+  2017: pi_pool=0.7090 -> pi_worst=0.7090
+  2018: pi_pool=0.7320 -> pi_worst=0.7090
+  2019: pi_pool=0.6808 -> pi_worst=0.6131
+  2020: pi_pool=0.6899 -> pi_worst=0.6131
+  2021: pi_pool=0.6907 -> pi_worst=0.6131
+  2022: pi_pool=0.7050 -> pi_worst=0.6131
+  2023: pi_pool=0.7061 -> pi_worst=0.6131
+========================================================================================================

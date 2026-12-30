@@ -1,0 +1,21 @@
+========================================================================================================
+V2 PHASE C — BOUNDED K=4 LCB-PESSIMISTIC CONTEXTUAL EXIT/SL BANDIT & OPE REPORT
+========================================================================================================
+Rows (Actionable L1): 1,815 (STD+A+=628) | Context d=12 <= 12 | B=50 monthly blocks
+Cumulative Trials   : 18/35 | lambda_tie_PBO=0.4603 | P(bandit>a0 OOS)=94.8% (239/252) | Runtime=47.2s
+OOD 12-sigma Test   : 100.0% fallback to a_0 (Run #6 SAFE_ANCHOR)
+
+1. STD+A+ CPCV(10, 2) BANDIT COMPARISON (SECTOR-CAPPED MAX-8, 25 bps & 0.10R STRESS)
+--------------------------------------------------------------------------------------------------------
+  a_0 SAFE_ANCHOR (Run#6): n=494 | Grn= 74.7% | Exp25=+0.158R | Exp10=+0.096R | Tot25=+78.2R | PF=1.617 | DD=12.98R
+  LCB lambda=0.5          : n=494 | Grn= 54.3% | Exp25=+0.217R | Exp10=+0.166R | Tot25=+107.1R | PF=1.462 | DD=14.47R | Beats=9/9 | Mix={'a0_safe_p4': 119, 'a1_runner_p3_20': 217, 'a2_runner_p3_trail': 93, 'a3_l2_p3_fix15': 199}
+  LCB lambda=1.0 *        : n=494 | Grn= 58.9% | Exp25=+0.224R | Exp10=+0.170R | Tot25=+110.5R | PF=1.536 | DD=12.26R | Beats=9/9 | Mix={'a0_safe_p4': 228, 'a1_runner_p3_20': 177, 'a2_runner_p3_trail': 86, 'a3_l2_p3_fix15': 137}
+  LCB lambda=1.5          : n=494 | Grn= 64.6% | Exp25=+0.216R | Exp10=+0.159R | Tot25=+106.5R | PF=1.601 | DD=11.93R | Beats=9/9 | Mix={'a0_safe_p4': 346, 'a1_runner_p3_20': 139, 'a2_runner_p3_trail': 69, 'a3_l2_p3_fix15': 74}
+
+2. OFF-POLICY EVALUATION (OPE) SANITY CHECK (eps=0.20 LOGGED BANDIT, prop >= 0.05)
+--------------------------------------------------------------------------------------------------------
+  True Counterfactual : +0.1856R
+  SNIPS               : +0.2054R (SE=0.0510, ESS=539.0)
+  DR (Doubly Robust)  : +0.2066R (SE=0.0515, DM=+0.1730)
+  SWITCH-DR (tau=10)  : +0.2066R (SE=0.0515, switch_rate=0.00%)
+========================================================================================================
