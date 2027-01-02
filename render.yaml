@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: project-broker-model
+    runtime: python
+    rootDir: live_indicator
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.10
