@@ -3,6 +3,7 @@ import modelText from './model/model.txt?raw'
 import ChartStage from './chart/ChartStage'
 import Footprint from './components/Footprint'
 import Job2Strip from './components/Job2Strip'
+import ImcV2Strip from './components/ImcV2Strip'
 import Legend from './components/Legend'
 import ManualLabel from './components/ManualLabel'
 import OutcomeReview from './components/OutcomeReview'
@@ -31,6 +32,8 @@ export default function App() {
   const [reviewMode, setReviewMode] = useState(false)
   const [labelMode, setLabelMode] = useState(true)
   const [showJob2, setShowJob2] = useState(true)
+  const [showImcV2, setShowImcV2] = useState(true)
+  const [imcV2Rows, setImcV2Rows] = useState([])
   const [job2Source, setJob2Source] = useState('auto')
   const [hasTestingV2, setHasTestingV2] = useState(false)
   const [blindMode, setBlindMode] = useState(false)
@@ -203,10 +206,36 @@ export default function App() {
     ? symbolOutcomes[outcomeIndex]
     : null
   const labelZone = labelMode && labelZones.length ? labelZones[labelIndex] : null
+  useEffect(() => {
+    if (!selected?.symbol || !labelMode || !showImcV2) {
+      setImcV2Rows([])
+      return
+    }
+    const controller = new AbortController()
+    fetch(`/api/imc-v2?symbol=${encodeURIComponent(selected.symbol)}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : { rows: [] }))
+      .then((data) => setImcV2Rows(Array.isArray(data?.rows) ? data.rows : []))
+      .catch(() => {
+        if (!controller.signal.aborted) setImcV2Rows([])
+      })
+    return () => controller.abort()
+  }, [selected?.symbol, labelMode, showImcV2])
+
+  const imcV2Map = useMemo(() => {
+    const map = new Map()
+    for (const row of imcV2Rows) {
+      map.set(`${String(row.symbol || '').toUpperCase()}|${row.zone_start}|${row.zone_end}`, row)
+    }
+    return map
+  }, [imcV2Rows])
+
   const currentReviewed = labelZone
     ? reviewedMap.get(reviewKey(selected?.symbol, labelZone.zone_start, labelZone.zone_end))
     : null
   const currentJob2 = currentReviewed?.job2 ?? null
+  const currentImcV2 = labelZone
+    ? imcV2Map.get(`${String(selected?.symbol || '').toUpperCase()}|${labelZone.zone_start}|${labelZone.zone_end}`) ?? null
+    : null
   const labelLevel = (() => {
     if (!labelZone) return null
     const lastBar = Math.max(bars.length - 1, 0)
@@ -329,6 +358,22 @@ export default function App() {
             Job 2 overlay
           </label>
 
+          <label className="outcome-toggle" title="Show read-only V2 Inter-Model Communication strip (HTF, Sector Cap, Phase D NSE, Stage 2 T9/T10/T11)">
+            <input
+              type="checkbox"
+              checked={showImcV2}
+              onChange={(event) => {
+                const on = event.target.checked
+                setShowImcV2(on)
+                if (on && !labelMode) {
+                  setLabelMode(true)
+                  setReviewMode(false)
+                }
+              }}
+            />
+            V2 IMC
+          </label>
+
           {showJob2 && labelMode && (
             <select
               className="j2-source-select"
@@ -426,6 +471,10 @@ export default function App() {
 
         {labelMode && showJob2 && (
           <Job2Strip job2={currentJob2} zone={labelZone} />
+        )}
+
+        {labelMode && showImcV2 && (
+          <ImcV2Strip imc={currentImcV2} zone={labelZone} />
         )}
 
         {reviewMode && !labelMode && (

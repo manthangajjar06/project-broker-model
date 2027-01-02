@@ -9,6 +9,103 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const dataDir = path.resolve(here, '../data')
 const rlRoot = path.resolve(here, '..')
 const datasetPath = path.resolve(here, '../Model/dataset.csv')
+const imcDir = path.resolve(here, '../Model/inter model communication')
+const imcPhaseDPath = path.resolve(imcDir, 'v2_features_phase_d_pre2024.csv')
+const imcFallbackPath = path.resolve(imcDir, 'v2_features_pre2024.csv')
+const imcStage2Path = path.resolve(imcDir, 'v2_ml_upgrades_oof.csv')
+
+let imcV2Cache = null
+
+function parseNum(val) {
+  if (val === undefined || val === null || val === '') return null
+  const n = Number(val)
+  return Number.isFinite(n) ? n : null
+}
+
+function loadImcV2BySymbol() {
+  if (imcV2Cache) return imcV2Cache
+  const bySymbol = new Map()
+  const featPath = fs.existsSync(imcPhaseDPath) ? imcPhaseDPath : imcFallbackPath
+  if (!fs.existsSync(featPath)) return bySymbol
+
+  const mlMap = new Map()
+  if (fs.existsSync(imcStage2Path)) {
+    const mlLines = fs.readFileSync(imcStage2Path, 'utf8').split(/\r?\n/).filter((l) => l.trim())
+    if (mlLines.length >= 2) {
+      const h = parseCsvLine(mlLines[0])
+      const idx = Object.fromEntries(h.map((name, pos) => [name, pos]))
+      for (let i = 1; i < mlLines.length; i += 1) {
+        const c = parseCsvLine(mlLines[i])
+        const key = `${String(c[idx.symbol] || '').toUpperCase()}|${c[idx.zone_start]}|${c[idx.zone_end]}`
+        mlMap.set(key, {
+          t9_s_p4: parseNum(c[idx.T9_rank_topk_s_p4]),
+          t9_s_p3: parseNum(c[idx.T9_rank_topk_s_p3]),
+          t11_p_p4: parseNum(c[idx.T11_final_combo_p_p4]),
+          t11_p_p3: parseNum(c[idx.T11_final_combo_p_p3]),
+          t11_take_p4: parseNum(c[idx.T11_final_combo_mask_ml_p4_dec25_sc_q25]),
+          t11_take_p3: parseNum(c[idx.T11_final_combo_mask_ml_p3_25_sc_q25]),
+          veto_t10_p4_sc: parseNum(c[idx.veto_t10_p4_sc]),
+          veto_t10_p3_sc: parseNum(c[idx.veto_t10_p3_sc]),
+        })
+      }
+    }
+  }
+
+  const pdLines = fs.readFileSync(featPath, 'utf8').split(/\r?\n/).filter((l) => l.trim())
+  if (pdLines.length >= 2) {
+    const h = parseCsvLine(pdLines[0])
+    const idx = Object.fromEntries(h.map((name, pos) => [name, pos]))
+    for (let i = 1; i < pdLines.length; i += 1) {
+      const c = parseCsvLine(pdLines[i])
+      const sym = String(c[idx.symbol] || '').toUpperCase()
+      const zs = Number(c[idx.zone_start])
+      const ze = Number(c[idx.zone_end])
+      const key = `${sym}|${zs}|${ze}`
+      const ml = mlMap.get(key) || {}
+      const rec = {
+        symbol: sym,
+        zone_start: zs,
+        zone_end: ze,
+        decided_at: c[idx.decided_at] || '',
+        return_year: parseNum(c[idx.return_year]),
+        is_actionable_l1: parseNum(c[idx.is_actionable_l1]),
+        struct_tier: c[idx.struct_tier] || 'SKIP',
+        sector: c[idx.sector] || '',
+        sec_peer_rs_20d: parseNum(c[idx.sec_peer_rs_20d]),
+        is_sec_rollover_1_2: parseNum(c[idx.is_sec_rollover_1_2]),
+        htf_d_anchor_is_mature_fresh: parseNum(c[idx.htf_d_anchor_is_mature_fresh]),
+        htf_d_anchor_is_coformed: parseNum(c[idx.htf_d_anchor_is_coformed]),
+        htf_ltf_inside_w_frac: parseNum(c[idx.htf_ltf_inside_w_frac]),
+        htf_d_supply_proximity: parseNum(c[idx.htf_d_supply_proximity]),
+        deliv_pct_z20: parseNum(c[idx.deliv_pct_z20]),
+        deliv_birth_conviction: parseNum(c[idx.deliv_birth_conviction]),
+        deliv_rupee_ratio_20d: parseNum(c[idx.deliv_rupee_ratio_20d]),
+        earn_blackout_flag: parseNum(c[idx.earn_blackout_flag]),
+        earn_days_to_next: parseNum(c[idx.earn_days_to_next]),
+        pead_window_flag: parseNum(c[idx.pead_window_flag]),
+        last_earnings_gap_datr: parseNum(c[idx.last_earnings_gap_datr]),
+        fii_net_z20: parseNum(c[idx.fii_net_z20]),
+        dii_absorb_ratio: parseNum(c[idx.dii_absorb_ratio]),
+        live_entry_wide: parseNum(c[idx.live_entry_wide]),
+        stop_price_wide: parseNum(c[idx.stop_price_wide]),
+        r25_wide: parseNum(c[idx.r25_wide]),
+        exit_reason_wide: c[idx.exit_reason_wide] || '',
+        r25_p4_dec_25: parseNum(c[idx.r25_p4_dec_25]),
+        exit_reason_p4_dec_25: c[idx.exit_reason_p4_dec_25] || '',
+        dur_bars_p4_dec_25: parseNum(c[idx.dur_bars_p4_dec_25]),
+        r25_p3_25: parseNum(c[idx.r25_p3_25]),
+        exit_reason_p3_25: c[idx.exit_reason_p3_25] || '',
+        dur_bars_p3_25: parseNum(c[idx.dur_bars_p3_25]),
+        ...ml,
+      }
+      if (!bySymbol.has(sym)) bySymbol.set(sym, [])
+      bySymbol.get(sym).push(rec)
+    }
+  }
+
+  imcV2Cache = bySymbol
+  return bySymbol
+}
 
 /** One long-lived Python process so Save reuses cached bars/model. */
 let labelWorker = null
@@ -426,6 +523,25 @@ function attachDataApi(middlewares) {
         sendJson(res, 500, {
           ok: false,
           error: error instanceof Error ? error.message : 'Could not read reviewed rows',
+        })
+      }
+      return
+    }
+
+    if (url === '/api/imc-v2' && req.method === 'GET') {
+      try {
+        const query = new URL(req.url, 'http://localhost').searchParams
+        const symbol = (query.get('symbol') || '').trim().toUpperCase()
+        if (!symbol) {
+          sendJson(res, 400, { ok: false, error: 'symbol is required' })
+          return
+        }
+        const rows = loadImcV2BySymbol().get(symbol) || []
+        sendJson(res, 200, { ok: true, symbol, count: rows.length, rows })
+      } catch (error) {
+        sendJson(res, 500, {
+          ok: false,
+          error: error instanceof Error ? error.message : 'Could not read V2 IMC records',
         })
       }
       return

@@ -23,4 +23,3 @@ telegram/.pending_app_code
 
 # Raw NSE cache (10k+ files) & standalone clean repo copy
 RL/Model/inter model communication/data/nse_cache/
-IMC_V2_Clean/
