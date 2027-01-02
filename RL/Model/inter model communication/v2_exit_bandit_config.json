@@ -1,0 +1,67 @@
+{
+  "date_fence": "2024-01-01",
+  "arms": [
+    "a0_safe_p4",
+    "a1_runner_p3_20",
+    "a2_runner_p3_trail",
+    "a3_l2_p3_fix15"
+  ],
+  "context_cols": [
+    "vol_ratio_2h",
+    "atr_pctile_100",
+    "zone_height_datr",
+    "uoc_lower_wick_datr",
+    "target_span_datr",
+    "cb_d_above_ema200",
+    "cb_ema50_blocks_runner",
+    "htf_d_anchor_is_mature_fresh",
+    "htf_d_supply_proximity",
+    "fp_vpin_10b",
+    "is_sec_rollover_1_2",
+    "pc_blend_p3_25_llr"
+  ],
+  "d_context": 12,
+  "n_bootstrap_blocks": 50,
+  "cost_r_15_max_gate": 0.065,
+  "best_lambda_pess": 1.0,
+  "best_beats_paths": 9,
+  "best_st_sc": {
+    "n": 494,
+    "exp25": 0.22360518828821083,
+    "exp10": 0.16993812859011231,
+    "tot25": 110.46096301437615,
+    "pf": 1.536,
+    "dd": 12.262,
+    "grn": 58.906882591093115
+  },
+  "best_arm_mix_sc": {
+    "a0_safe_p4": 228,
+    "a1_runner_p3_20": 177,
+    "a2_runner_p3_trail": 86,
+    "a3_l2_p3_fix15": 137
+  },
+  "cscv_pbo": 0.460317,
+  "prob_beats_a0_cscv": 0.948413,
+  "ood_fallback_rate_12sigma": 1.0,
+  "cumulative_trials": 18,
+  "max_trials_budget": 35,
+  "ope_check": {
+    "true_val": 0.1856,
+    "snips": {
+      "value": 0.2054190224203597,
+      "se": 0.05097865744693742,
+      "ess": 538.9999999999998
+    },
+    "dr": {
+      "value": 0.20661752317126877,
+      "se": 0.05150744505072954,
+      "dm_value": 0.1729686457553996
+    },
+    "switch_dr": {
+      "value": 0.20661752317126877,
+      "se": 0.05150744505072954,
+      "switch_rate": 0.0
+    }
+  },
+  "runtime_sec": 47.24
+}

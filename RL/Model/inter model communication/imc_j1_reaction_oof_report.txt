@@ -1,0 +1,69 @@
+==============================================================================================================
+STEP 2: LEAK-FREE INTER-MODEL CAUSAL SIGNAL BRIDGE & J1 REACTION OOF REPORT
+==============================================================================================================
+Scope             : Strictly pre-2024 OOF (return_year <= 2023). ZERO holdout files read.
+Locked entry mode : uoc_high
+Locked SL tiers   : TIGHT=datr_15, MEDIUM=datr_20, WIDE=baseline_25_datr
+Output CSV        : C:\Users\HP\Desktop\Project Broker Model\RL\Model\inter model communication\imc_bridge_pre2024.csv
+Rows              : 1682 (a5r=2457, cb=1682, ev=1682)
+return_year dist  : {2019: 341, 2020: 355, 2021: 317, 2022: 326, 2023: 343}
+decided_year dist : {2018: 21, 2019: 364, 2020: 319, 2021: 337, 2022: 321, 2023: 320}
+max(return_date)  : 2023-12-20 (strictly < 2024-01-01)
+missing a5r rows  : 21 (decided_year=2018 returning in 2019)
+
+1. JOB 1 CAUSAL REACTION MODEL — PURGED EXPANDING OOF (target = live_hit_050_sw)
+--------------------------------------------------------------------------------------------------------------
+Features (14): touch_wick_rej_ratio, touch_close_loc, touch_absorption, touch_delta_over_vol, touch_imb_share, touch_poc_loc, penetration_r, penetration_x_absorption, rel_vol_tod, cb_touch_body_pct, cb_touch_lower_wick_pct, cb_touch_upper_wick_pct, ema20_blocks_target, ema50_blocks_target
+Model: Pipeline([SimpleImputer('median'), StandardScaler(), LogisticRegression(C=0.20, max_iter=1000, random_state=23)])
+Clean mask: (same_bar == 0) & (close_le_stop == 0) & live_hit_050_sw.notna()
+Warmup note: causal_bounce_oof_scores.csv and exit_v2_oof_scores.csv contain 0 rows with return_year == 2018 (21 rows have decided_year == 2018, all returning in 2019). Therefore yr=2019 has 0 strictly prior resolved rows and j1_reaction_score is honestly left as NaN for 2019 (zero leakage from 2019+).
+
+Year Mode                       TrN   EvN EvCln   BaseR   MeanP     AUC   Brier  LogLoss
+2019 nan_no_prior_resolved        0   341   270  0.7074     NaN     NaN     NaN      NaN
+2020 purged_expanding           236   355   229  0.7380  0.6881  0.5282  0.1973   0.5814
+2021 purged_expanding           487   317   227  0.7974  0.7213  0.5668  0.1670   0.5167
+2022 purged_expanding           705   326   228  0.7281  0.7494  0.4296  0.2071   0.6109
+2023 purged_expanding           934   343   254  0.7441  0.7424  0.5291  0.1911   0.5704
+
+Pooled OOF (2019..2023 scored clean rows, n=938, all scored rows=1341, 2019 NaN=341, 2020..2023 NaN=0):
+  Base rate         : 0.7516
+  Mean prediction   : 0.7257
+  OOF ROC AUC       : 0.5125 (stored in col j1_reaction_oof_auc)
+  OOF Brier         : 0.1907 (base-rate Brier: 0.1867)
+  OOF Log-Loss      : 0.5699 (base-rate Log-Loss: 0.5606)
+
+Standardized Logistic Coefficients (final fold, eval_year=2023):
+  rel_vol_tod                  : +0.1484
+  ema50_blocks_target          : -0.1150
+  penetration_r                : -0.1001
+  cb_touch_upper_wick_pct      : -0.0881
+  touch_imb_share              : +0.0681
+  cb_touch_body_pct            : +0.0672
+  touch_wick_rej_ratio         : -0.0608
+  cb_touch_lower_wick_pct      : -0.0608
+  ema20_blocks_target          : -0.0565
+  touch_close_loc              : +0.0478
+  touch_absorption             : +0.0392
+  touch_poc_loc                : +0.0302
+  touch_delta_over_vol         : +0.0243
+  penetration_x_absorption     : -0.0176
+
+2. EVALUATION-ONLY MODE L1 PAYOFF MATRIX PARITY & SUMMARY (STD+A+, job2_taken == 1)
+--------------------------------------------------------------------------------------------------------------
+Baseline parity (wide=baseline_25_datr vs Job 2 Run #6 swing_p4_net_r_25bps): max |diff R| = 2.220e-16, max |diff stop| = 1.819e-12, filled_wide=365, nan_or_inf_r25_wide=0
+Tier / Strategy           n    SL%   Grn%    Exp25    Exp10    Tot25   PF25   DD25   PY
+tight (datr_15)         365   4.06   70.7   +0.042   +0.004   +15.22   1.13  13.53 3/5
+medium (datr_20)        365   5.37   72.9   +0.087   +0.034   +31.63   1.30   7.90 3/5
+wide (baseline_25)      365   6.71   75.9   +0.170   +0.108   +62.06   1.68   6.51 5/5
+adaptive_vol_react      365   5.28   72.6   +0.091   +0.040   +33.40   1.31   7.99 4/5
+
+3. ANTI-LEAKAGE & BIT-EXACT TRUNCATION INVARIANCE CHECK
+--------------------------------------------------------------------------------------------------------------
+extract_inter_model_features_at_bar truncation check: PASS (n_samples=5, max_abs_diff=0.000e+00, worst=)
+  ABB            yr=2019 fill_at=4202 n_feats=111 max_abs_diff=0.000e+00
+  ADANIENSOL     yr=2020 fill_at=5001 n_feats=111 max_abs_diff=0.000e+00
+  ADANIENT       yr=2021 fill_at=6063 n_feats=111 max_abs_diff=0.000e+00
+  ADANIGREEN     yr=2022 fill_at=4461 n_feats=111 max_abs_diff=0.000e+00
+  ADANIPORTS     yr=2023 fill_at=7921 n_feats=111 max_abs_diff=0.000e+00
+Contract checks: DECISION_FEATURE_COLS (18 cols <= 18) -> PASS
+==============================================================================================================

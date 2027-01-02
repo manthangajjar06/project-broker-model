@@ -1,0 +1,91 @@
+================================================================================
+TESTING 2.0 JOB 2 (RUN #6) — FULL ML, CQR, SHAP & SWING PORTFOLIO DIAGNOSTICS
+================================================================================
+
+=== 1. Confusion Matrices (OOF 2019-2023 vs Unseen Holdout 2024-2026) ===
+  Bad-Entry Skip (OOF)           | TP=  7 FP= 10 TN=2341 FN= 99 | Acc= 95.6% Prec= 41.2% Rec=  6.6% Spec= 99.6% F1=0.114 MCC=+0.151
+  Bad-Entry Skip (Holdout)       | TP=  8 FP=  5 TN=1266 FN= 51 | Acc= 95.8% Prec= 61.5% Rec= 13.6% Spec= 99.6% F1=0.222 MCC=+0.276
+  Swing P4 STD+A+ (OOF)          | TP=277 FP= 88 TN=224 FN=619 | Acc= 41.5% Prec= 75.9% Rec= 30.9% Spec= 71.8% F1=0.439 MCC=+0.026
+  Swing P4 STD+A+ (Holdout)      | TP=140 FP= 45 TN=176 FN=350 | Acc= 44.4% Prec= 75.7% Rec= 28.6% Spec= 79.6% F1=0.415 MCC=+0.087
+  Swing P4 A+ (Holdout)          | TP= 70 FP= 20 TN=201 FN=420 | Acc= 38.1% Prec= 77.8% Rec= 14.3% Spec= 91.0% F1=0.241 MCC=+0.073
+  Swing Runner STD+A+ (HO)       | TP= 87 FP= 98 TN=291 FN=235 | Acc= 53.2% Prec= 47.0% Rec= 27.0% Spec= 74.8% F1=0.343 MCC=+0.021
+
+=== 2. OOF vs Unseen Holdout ROC-AUC & PR-AUC Drift (Run #6 Active Classifiers) ===
+  Bad-Entry Skip                   | OOF AUC=0.7422 PR=0.1596 | HO AUC=0.8431 PR=0.3218 | dAUC=+0.1009
+  Sweep-Risk P(dip<low)            | OOF AUC=0.5941 PR=0.5813 | HO AUC=0.6282 PR=0.5991 | dAUC=+0.0341
+  Bounce V6 Swing P4 Active        | OOF AUC=0.5198 PR=0.7526 | HO AUC=0.5427 PR=0.7115 | dAUC=+0.0229
+  Bounce V6 Swing P4 ML Head       | OOF AUC=0.5190 PR=0.7571 | HO AUC=0.4617 PR=0.6748 | dAUC=-0.0574
+  Bounce V6 Swing Runner ML        | OOF AUC=0.4938 PR=0.4897 | HO AUC=0.5031 PR=0.4777 | dAUC=+0.0093
+  Bounce V6 Legacy Plan T1         | OOF AUC=0.6648 PR=0.6905 | HO AUC=0.7265 PR=0.7088 | dAUC=+0.0617
+
+=== 3. Calibration (ECE / Brier) & 5-Quintile Constant-Geometry Swing Lift ===
+  OOF 19-23 (Swing P4)    : n=1208 | Brier=0.1990 | ECE=0.0764
+  Holdout 24-26 (Swing P4): n= 711 | Brier=0.2140 | ECE=0.0261
+  Holdout Structural Tier Lift (Bounce V6 All-Weather Structural Clearance, 25 bps):
+    SKIP   (n=526): pred= 70.8% | P4_Green= 66.5% | P4_25bps=-0.027R | P3_Run=+0.023R
+    STD    (n= 95): pred= 71.3% | P4_Green= 73.7% | P4_25bps=+0.126R | P3_Run=+0.154R
+    A+     (n= 90): pred= 76.0% | P4_Green= 77.8% | P4_25bps=+0.097R | P3_Run=+0.027R
+
+=== 4. Dual-Cost & Max-8 Concurrency Risk Scorecard (Unseen 2024-2026 | Honest N_trials=15) ===
+  --- Tier: STD+A+A++ (n=185) ---
+    P4Safe_25bps_Eq1R   | n=185 | Tot= +20.6R | Mean=+0.112R | Grn= 75.7% | PF=1.45 | DD= 4.5R | Strk= 4 | Shp=+0.15 | DSR=0.612
+    P4Safe_010R_Stress  | n=185 | Tot=  +9.2R | Mean=+0.050R | Grn= 74.6% | PF=1.19 | DD= 6.6R | Strk= 4 | Shp=+0.07 | DSR=0.200
+    P4Safe_25bps_Sized  | n=185 | Tot= +16.6R | Mean=+0.090R | Grn= 75.7% | PF=1.47 | DD= 4.0R | Strk= 4 | Shp=+0.15 | DSR=0.585
+    P4Safe_25bps_Max8   | n=184 | Tot= +20.5R | Mean=+0.111R | Grn= 75.5% | PF=1.45 | DD= 4.5R | Strk= 4 | Shp=+0.15 | DSR=0.606 | Peak=8
+    P3Run_25bps_Eq1R    | n=185 | Tot= +17.1R | Mean=+0.092R | Grn= 47.0% | PF=1.17 | DD=16.4R | Strk= 7 | Shp=+0.08 | DSR=0.230
+    P3Run_010R_Stress   | n=185 | Tot=  +7.3R | Mean=+0.040R | Grn= 46.5% | PF=1.07 | DD=20.1R | Strk= 7 | Shp=+0.03 | DSR=0.092
+    P3Run_25bps_Max8    | n=180 | Tot= +19.8R | Mean=+0.110R | Grn= 47.8% | PF=1.21 | DD=14.7R | Strk=10 | Shp=+0.09 | DSR=0.289 | Peak=8
+  --- Tier: A+ & A++ (n=90) ---
+    P4Safe_25bps_Eq1R   | n= 90 | Tot=  +8.7R | Mean=+0.097R | Grn= 77.8% | PF=1.41 | DD= 3.1R | Strk= 3 | Shp=+0.14 | DSR=0.325
+    P4Safe_010R_Stress  | n= 90 | Tot=  +3.1R | Mean=+0.034R | Grn= 77.8% | PF=1.14 | DD= 4.4R | Strk= 3 | Shp=+0.05 | DSR=0.097
+    P4Safe_25bps_Sized  | n= 90 | Tot= +12.3R | Mean=+0.137R | Grn= 77.8% | PF=1.59 | DD= 2.7R | Strk= 3 | Shp=+0.18 | DSR=0.476
+    P4Safe_25bps_Max8   | n= 90 | Tot=  +8.7R | Mean=+0.097R | Grn= 77.8% | PF=1.41 | DD= 3.1R | Strk= 3 | Shp=+0.14 | DSR=0.325 | Peak=6
+    P3Run_25bps_Eq1R    | n= 90 | Tot=  +2.4R | Mean=+0.027R | Grn= 45.6% | PF=1.05 | DD=12.6R | Strk= 8 | Shp=+0.02 | DSR=0.059
+    P3Run_010R_Stress   | n= 90 | Tot=  -2.4R | Mean=-0.027R | Grn= 44.4% | PF=0.95 | DD=14.4R | Strk= 8 | Shp=-0.02 | DSR=0.024
+    P3Run_25bps_Max8    | n= 90 | Tot=  +2.4R | Mean=+0.027R | Grn= 45.6% | PF=1.05 | DD=12.6R | Strk= 8 | Shp=+0.02 | DSR=0.059 | Peak=6
+  --- Tier: A++ PRIME (n=0) ---
+
+=== 5. Full-Sample 5-Fold Inner-CV CQR Empirical Coverage Audit ===
+  Sweep SL  (OOF 19-23    , n=943) | Raw: q75=68.1%, q85=72.5%, q90=77.0% | CQR: q75=70.4%, q85=81.8%, q90=87.1%
+  Sweep SL  (Holdout 24-26, n=441) | Raw: q75=73.5%, q85=80.3%, q90=84.6% | CQR: q75=77.6%, q85=87.1%, q90=91.6%
+  Live MFE  (OOF 19-23    , n=1208) | Raw: q25=28.7%, q50=43.4%, q75=63.0% | CQR: q25=23.3%, q50=42.7%, q75=66.7%
+  Live MFE  (Holdout 24-26, n=711) | Raw: q25=33.9%, q50=53.0%, q75=74.7% | CQR: q25=27.8%, q50=51.9%, q75=77.6%
+
+=== 6. Top-15 Feature Importance Audit by LightGBM Gain (holdout_bundle, < 30% Gate) ===
+  A5-R Bad-Entry Veto: #1=p_accept (8.1%)
+    - p_accept                        :   8.1%
+    - ctx_10                          :   7.4%
+    - ctx_31                          :   3.4%
+    - ctx_22                          :   2.7%
+    - monthly_swing_high_atr          :   2.4%
+  A5-R EV P(win): #1=cand_rr (4.0%)
+    - cand_rr                         :   4.0%
+    - appr_fp_delta                   :   2.4%
+    - weekly_swing_high_atr           :   2.3%
+    - p_accept                        :   2.3%
+    - leg_in_range_datr               :   2.3%
+  Bounce V6 Swing P4 ML: #1=zone_height_datr (11.3%)
+    - zone_height_datr                :  11.3%
+    - cb_close_above_entry_r          :   9.1%
+    - appr_drop_5b_atr                :   7.0%
+    - touch_absorption                :   6.7%
+    - ema50_slope10_atr               :   6.4%
+  Bounce V6 Swing Runner ML: #1=zone_height_datr (9.4%)
+    - zone_height_datr                :   9.4%
+    - p_accept                        :   8.0%
+    - a5r_p_bad                       :   7.5%
+    - cb_close_above_entry_r          :   7.3%
+    - stock_rel_ret20_atr             :   7.2%
+  Max Single-Feature Gain Across Audited Heads: 11.3% (PASS < 30%)
+
+=== 7. TreeSHAP Global Feature Impact Audit (`causal_bounce_swing_p4`, Unseen Holdout) ===
+  # 1 zone_height_datr                 | mean |SHAP| = 0.1271
+  # 2 cb_close_above_entry_r           | mean |SHAP| = 0.1180
+  # 3 appr_drop_5b_atr                 | mean |SHAP| = 0.1011
+  # 4 ema50_slope10_atr                | mean |SHAP| = 0.0870
+  # 5 stock_rel_ret20_atr              | mean |SHAP| = 0.0861
+  # 6 p_accept                         | mean |SHAP| = 0.0801
+  # 7 cb_d_ema50_gt_ema200             | mean |SHAP| = 0.0748
+  # 8 touch_absorption                 | mean |SHAP| = 0.0708
+  # 9 a5r_p_bad                        | mean |SHAP| = 0.0692
+  #10 touch_wick_rej_ratio             | mean |SHAP| = 0.0650

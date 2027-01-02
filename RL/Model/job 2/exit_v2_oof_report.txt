@@ -1,0 +1,8 @@
+Phase 4 (Exit Engine V4 Run #6 — Pure Post-Touch Mechanical Dual Exits + Inner-CV CQR MFE) OOF Report (2019-2023) | rows=1682 | live_open=1208
+Monotonicity: 100.0% | Default: P4_SWING_SAFE ({'mode': 'mechanical'}) | Runner Profile: P3_SWING_RUNNER ({'mode': 'fixed150'})
+Empirical Post-Touch Survival Baselines (<=2023): {'p_050': 0.71666, 'p_100_g050': 0.77146, 'p_150_g050': 0.56413, 'p_200_g100': 0.52375, 'p_rev_g050': 0.43202}
+Live MFE CQR (standard, inner-CV n=1447): raw q25/50/75=28.7%/43.4%/63.0% -> CQR=23.3%/42.7%/66.7% | q50 Spearman=-0.0107
+
+=== Dual Customer Swing Exit Comparison (STD+A+ Actionable Open, 2019-2023) ===
+  P4_SWING_SAFE      | 25bps (n=365): +0.170R [+0.077,+0.259] (75.9% grn, PF=1.68) | 0.10R=+0.108R | Max8=+0.169R (DD=10.7R) <-- LOCKED DEFAULT
+  P3_SWING_RUNNER    | 25bps (n=365): +0.321R [+0.150,+0.468] (55.6% grn, PF=1.70) | 0.10R=+0.268R | Max8=+0.331R (DD=20.6R) <-- MAX-EXPR PROFILE
