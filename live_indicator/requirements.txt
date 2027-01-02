@@ -2,7 +2,7 @@ fastapi
 pydantic>=2.7,<3
 uvicorn[standard]
 pandas
-numpy
+numpy<2.3
 lightgbm
-scikit-learn
+scikit-learn==1.7.2
 joblib
