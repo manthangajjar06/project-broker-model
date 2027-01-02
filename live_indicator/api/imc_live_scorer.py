@@ -121,9 +121,10 @@ def score_position(
     sl_price: float | None = None,
     target_price: float | None = None,
     p_accept: float = 0.65,
+    ctx: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Score any (entry, sl, target) position on a demand zone using Job 1 + Job 2."""
-    ctx = _compute_htf_context(df)
+    ctx = ctx if ctx is not None else _compute_htf_context(df)
     datr = float(ctx["datr"])
     entry = float(entry_price)
 

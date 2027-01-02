@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from imc_live_scorer import load_imc_models, score_position
+from imc_live_scorer import _compute_htf_context, load_imc_models, score_position
 from scan_support_fixed import (
     InputError,
     WARMUP_BARS,
@@ -101,8 +101,9 @@ def scan(request: ScanRequest) -> dict:
             zone["ml"] = None
         ml_error = f"{type(error).__name__}: {error}"
 
-    # Attach live Job 1 / Job 2 IMC bounce-back + safe SL/Target plan to each zone
+    # Attach live Job 1 / Job 2 IMC bounce-back + safe SL/Target plan to each zone (compute HTF context ONCE!)
     imc_error = app.state.imc_error
+    htf_ctx = _compute_htf_context(dataframe) if zones else None
     for zone in zones:
         try:
             p_acc = float(zone["ml"]["p_accept"]) if zone.get("ml") else 0.65
@@ -114,6 +115,7 @@ def scan(request: ScanRequest) -> dict:
                 zone_high=float(zone["zone_high"]),
                 entry_price=float(zone["entry"]["final_entry"]),
                 p_accept=p_acc,
+                ctx=htf_ctx,
             )
         except Exception as exc:
             zone["imc"] = None
